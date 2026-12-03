@@ -120,7 +120,12 @@ export function DocumentScannerPage() {
     w.document.write(`<html><head><title>Print documents</title></head><body style="margin:0">${body}</body></html>`);
     w.document.close();
     w.focus();
-    setTimeout(() => w.print(), 600);
+    // Print, then FLUSH the temporary uploads so nothing is kept after printing.
+    setTimeout(() => {
+      w.print();
+      w.onafterprint = () => w.close();
+      void clearTemp();
+    }, 600);
   };
 
   const clearTemp = async () => {
