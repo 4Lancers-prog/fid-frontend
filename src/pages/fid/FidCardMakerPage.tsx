@@ -362,7 +362,7 @@ function FidCard({ card, qr }: { card: CardState; qr?: string }) {
       {/* Values */}
       <Val top={POS.rows.name} value={card.name} size={3.4} bold />
       <Val top={POS.rows.gender} value={card.gender} size={3.4} />
-      <Val top={POS.rows.aadhaar} value={card.aadhaarMasked} size={3.2} />
+      <Val top={POS.rows.aadhaar} value={card.fid} size={3.2} color="#166a0f" bold />
       <Val top={POS.rows.fid} value={card.fid} size={3.2} color="#166a0f" bold />
       <Val top={POS.rows.mobile} value={card.mobile} size={3.2} />
       <div
