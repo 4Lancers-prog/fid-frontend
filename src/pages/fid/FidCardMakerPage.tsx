@@ -278,21 +278,21 @@ function FarmerPicker({ onSelect }: { onSelect: (f: Farmer) => void }) {
  * so the preview and the 4x6 print stay aligned.
  */
 const POS = {
-  photo: { left: 4.6, top: 29.2, width: 17.8, height: 37.6 },
-  qr: { left: 6.0, top: 71.5, width: 11.4, height: 17.2 },
-  valueLeft: 42.6, // where the values (after the colon) start
+  photo: { left: 4.0, top: 28.3, width: 17.6, height: 38.3 },
+  qr: { left: 3.6, top: 68.5, width: 15.0, height: 21.0 },
+  valueLeft: 43.5, // where the values (after the colon) start
+  // Vertical CENTRE of each label pill (value is centred on it). Nudge to taste.
   rows: {
-    name: 30.6,
-    gender: 38.8,
-    aadhaar: 47.0,
-    fid: 55.0,
-    mobile: 62.8,
-    address: 70.2,
+    name: 32.7,
+    gender: 40.3,
+    aadhaar: 48.3,
+    fid: 56.1,
+    mobile: 64.1,
+    address: 72.0, // address is multi-line: this is the TOP of the first line
   },
 };
-// Masking chip behind each value hides the sample text baked into the template.
-// If you later use a BLANK template (no sample data), set MASK = false.
-const MASK = true;
+// Blank template has no baked-in sample text, so no masking chip is needed.
+const MASK = false;
 const MASK_BG = 'rgba(243, 248, 235, 0.92)';
 
 function Val({
@@ -314,6 +314,7 @@ function Val({
       style={{
         left: `${POS.valueLeft}%`,
         top: `${top}%`,
+        transform: 'translateY(-50%)',
         fontSize: `${size}cqw`,
         color,
         fontWeight: bold ? 800 : 600,
