@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { X } from 'lucide-react';
-import logo from '../../assets/logo.png';
+import logo from '../../assets/logo';
 import { navItems } from './navItems';
 import { useAuthStore } from '../../store/authStore';
 import { serviceSettingsApi } from '../../services/admin.service';
