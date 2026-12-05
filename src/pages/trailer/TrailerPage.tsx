@@ -7,27 +7,31 @@ const api = makeModuleApi('/trailer-applications');
 
 // Usha Tailoring Certificate. Field keys are kept (trailer*) so no backend change
 // is needed; only the labels shown to the user are tailoring-appropriate.
+// Labels are bilingual (ಕನ್ನಡ / English).
 const fields: FieldConfig[] = [
-  { name: 'applicantName', label: 'Applicant Name', type: 'text', required: true },
-  { name: 'mobile', label: 'Mobile Number', type: 'tel', required: true },
-  { name: 'email', label: 'Email', type: 'email', placeholder: 'name@example.com' },
-  { name: 'certificateType', label: 'Certificate Type', type: 'select', required: true, options: [
-    { value: 'new_registration', label: 'New Enrollment' }, { value: 'rc', label: 'Course Completion' },
-    { value: 'renewal', label: 'Renewal' }, { value: 'duplicate', label: 'Duplicate' }, { value: 'other', label: 'Other' },
+  { name: 'applicantName', label: 'ಅರ್ಜಿದಾರರ ಹೆಸರು / Applicant Name', type: 'text', required: true },
+  { name: 'mobile', label: 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ / Mobile Number', type: 'tel', required: true },
+  { name: 'email', label: 'ಇಮೇಲ್ / Email', type: 'email', placeholder: 'name@example.com' },
+  { name: 'certificateType', label: 'ಪ್ರಮಾಣಪತ್ರ ಪ್ರಕಾರ / Certificate Type', type: 'select', required: true, options: [
+    { value: 'new_registration', label: 'ಹೊಸ ನೋಂದಣಿ / New Enrollment' },
+    { value: 'rc', label: 'ಕೋರ್ಸ್ ಪೂರ್ಣಗೊಳಿಕೆ / Course Completion' },
+    { value: 'renewal', label: 'ನವೀಕರಣ / Renewal' },
+    { value: 'duplicate', label: 'ನಕಲು / Duplicate' },
+    { value: 'other', label: 'ಇತರೆ / Other' },
   ] },
-  { name: 'trailerType', label: 'Course / Trade', type: 'text', placeholder: 'e.g. Tailoring, Embroidery' },
-  { name: 'trailerRegistrationNumber', label: 'Enrollment / Registration Number', type: 'text' },
-  { name: 'chassisNumber', label: 'Training Centre', type: 'text' },
-  { name: 'address', label: 'Address', type: 'textarea' },
-  { name: 'additionalDetails', label: 'Additional Details', type: 'textarea' },
+  { name: 'trailerType', label: 'ಕೋರ್ಸ್ / ವೃತ್ತಿ / Course / Trade', type: 'text', placeholder: 'ಉದಾ: ಟೈಲರಿಂಗ್, ಕಸೂತಿ / e.g. Tailoring, Embroidery' },
+  { name: 'trailerRegistrationNumber', label: 'ನೋಂದಣಿ ಸಂಖ್ಯೆ / Enrollment / Registration No.', type: 'text' },
+  { name: 'chassisNumber', label: 'ತರಬೇತಿ ಕೇಂದ್ರ / Training Centre', type: 'text' },
+  { name: 'address', label: 'ವಿಳಾಸ / Address', type: 'textarea' },
+  { name: 'additionalDetails', label: 'ಹೆಚ್ಚುವರಿ ವಿವರಗಳು / Additional Details', type: 'textarea' },
 ];
 
 const columns: ColumnConfig[] = [
-  { key: 'applicantName', label: 'Applicant' },
-  { key: 'certificateType', label: 'Certificate', render: (r) => <span className="capitalize">{String(r.certificateType).replace('_', ' ')}</span> },
-  { key: 'trailerType', label: 'Course' },
-  { key: 'trailerRegistrationNumber', label: 'Enrollment No.' },
-  { key: 'mobile', label: 'Mobile' },
+  { key: 'applicantName', label: 'ಅರ್ಜಿದಾರ / Applicant' },
+  { key: 'certificateType', label: 'ಪ್ರಮಾಣಪತ್ರ / Certificate', render: (r) => <span className="capitalize">{String(r.certificateType).replace('_', ' ')}</span> },
+  { key: 'trailerType', label: 'ಕೋರ್ಸ್ / Course' },
+  { key: 'trailerRegistrationNumber', label: 'ನೋಂದಣಿ ಸಂ. / Enrollment No.' },
+  { key: 'mobile', label: 'ಮೊಬೈಲ್ / Mobile' },
 ];
 
 export function TrailerPage() {
@@ -35,13 +39,13 @@ export function TrailerPage() {
   return (
     <ApplicationModule
       title={t('page.trailer.t')}
-      description="Create and manage Usha tailoring certificate applications."
+      description="ಉಷಾ ಟೈಲರಿಂಗ್ ಪ್ರಮಾಣಪತ್ರ ಅರ್ಜಿಗಳನ್ನು ರಚಿಸಿ ಮತ್ತು ನಿರ್ವಹಿಸಿ. / Create and manage Usha tailoring certificate applications."
       api={api}
       schema={trailerSchema}
       fields={fields}
       columns={columns}
       createRoles={['admin', 'operator', 'customer']}
-      createLabel="New Application"
+      createLabel="ಹೊಸ ಅರ್ಜಿ / New Application"
     />
   );
 }
