@@ -23,7 +23,7 @@ import { useAuthStore } from '../../store/authStore';
 export interface FieldConfig {
   name: string;
   label: string;
-  type: 'text' | 'number' | 'tel' | 'textarea' | 'select' | 'date';
+  type: 'text' | 'number' | 'tel' | 'email' | 'textarea' | 'select' | 'date';
   options?: { value: string; label: string }[];
   placeholder?: string;
   required?: boolean;
@@ -326,7 +326,7 @@ function CreateModal({
                   ) : (
                     <Input
                       id={f.name}
-                      type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : f.type === 'tel' ? 'tel' : 'text'}
+                      type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : f.type === 'tel' ? 'tel' : f.type === 'email' ? 'email' : 'text'}
                       hasError={!!error}
                       placeholder={f.placeholder}
                       {...register(f.name)}
