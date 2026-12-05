@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import fidTemplate from '../../assets/fid-template.png';
 import { useT } from '../../i18n';
 import { Search, Printer, RefreshCw, Upload, UserCheck } from 'lucide-react';
-import { listFarmers } from '../../services/farmer.service';
+import { listFarmers, getFarmerAadhaar } from '../../services/farmer.service';
 import { generateFid, getFidFee } from '../../services/fid.service';
 import type { Farmer } from '../../types';
 import { normaliseError } from '../../lib/api';
@@ -87,6 +87,13 @@ export function FidCardMakerPage() {
       photo: f.photo,
     });
     setNotice({ tone: 'info', msg: `Loaded profile for ${f.name}. Review the card and generate when ready.` });
+    // Fetch the full Aadhaar (admin/operator) to print the complete number on the card.
+    getFarmerAadhaar(f.id)
+      .then((full) => {
+        const formatted = full.replace(/\D/g, '').replace(/(\d{4})(?=\d)/g, '$1 ').trim();
+        if (formatted) setCard((c) => ({ ...c, aadhaarMasked: formatted }));
+      })
+      .catch(() => {});
   };
 
   const onPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
