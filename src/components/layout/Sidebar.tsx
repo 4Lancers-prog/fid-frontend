@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Sprout, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import logo from '../../assets/logo.png';
 import { navItems } from './navItems';
 import { useAuthStore } from '../../store/authStore';
 import { serviceSettingsApi } from '../../services/admin.service';
@@ -32,13 +33,9 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
       >
         <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
           <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-brand-600 to-gold-500 text-white">
-              <Sprout className="h-5 w-5" />
+            <span className="inline-flex items-center rounded-xl bg-white px-2.5 py-1.5 shadow-sm ring-1 ring-slate-200">
+              <img src={logo} alt="Digital Karnataka" className="h-9 w-auto" />
             </span>
-            <div>
-              <p className="text-sm font-bold leading-tight text-slate-800">{t('app.name')}</p>
-              <p className="text-[11px] text-slate-400">{t('app.subtitle')}</p>
-            </div>
           </div>
           <button className="rounded p-1 text-slate-400 hover:bg-slate-100 lg:hidden" onClick={onClose} aria-label="Close menu">
             <X className="h-5 w-5" />
