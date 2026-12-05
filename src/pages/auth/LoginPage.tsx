@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate, Link } from 'react-router-dom';
-import logo from '../../assets/logo.png';
+import logo from '../../assets/logo';
 import { loginSchema, type LoginForm } from '../../schemas';
 import { useAuthStore } from '../../store/authStore';
 import { normaliseError } from '../../lib/api';
