@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useNavigate } from 'react-router-dom';
-import { Sprout, CheckCircle2, ArrowLeft, QrCode, Upload } from 'lucide-react';
+import {CheckCircle2, ArrowLeft, QrCode, Upload} from 'lucide-react';
+import logo from '../../assets/logo.png';
 import { registerSchema, type RegisterForm } from '../../schemas';
 import { registerAccount, getRegistrationQr, type RegistrationQr } from '../../services/auth.service';
 import { fileToDataUrl } from '../../services/payments.service';
@@ -93,9 +94,7 @@ export function RegisterPage() {
         ) : (
           <>
             <div className="mb-6 flex flex-col items-center text-center">
-              <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 to-gold-500 text-white">
-                <Sprout className="h-6 w-6" />
-              </span>
+              <img src={logo} alt="Digital Karnataka" className="mb-4 h-16 w-auto" />
               <h1 className="text-xl font-bold text-slate-800">{t('auth.register.title')}</h1>
               <p className="mt-1 text-sm text-slate-500">{t('auth.register.subtitle')}</p>
             </div>
