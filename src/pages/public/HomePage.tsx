@@ -4,7 +4,7 @@ import { useAuthStore } from '../../store/authStore';
 import { Button } from '../../components/common/Button';
 import { LanguageSwitcher } from '../../components/common/LanguageSwitcher';
 import { useT } from '../../i18n';
-import logo from '../../assets/logo.png';
+import logo from '../../assets/logo';
 
 const services = [
   { icon: IdCard, titleKey: 'home.svc.fid.t', descKey: 'home.svc.fid.d', tint: 'bg-brand-50 text-brand-600' },
