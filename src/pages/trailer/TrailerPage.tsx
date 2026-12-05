@@ -10,6 +10,7 @@ const api = makeModuleApi('/trailer-applications');
 const fields: FieldConfig[] = [
   { name: 'applicantName', label: 'Applicant Name', type: 'text', required: true },
   { name: 'mobile', label: 'Mobile Number', type: 'tel', required: true },
+  { name: 'email', label: 'Email', type: 'email', placeholder: 'name@example.com' },
   { name: 'certificateType', label: 'Certificate Type', type: 'select', required: true, options: [
     { value: 'new_registration', label: 'New Enrollment' }, { value: 'rc', label: 'Course Completion' },
     { value: 'renewal', label: 'Renewal' }, { value: 'duplicate', label: 'Duplicate' }, { value: 'other', label: 'Other' },
