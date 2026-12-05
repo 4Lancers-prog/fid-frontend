@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useNavigate } from 'react-router-dom';
 import {CheckCircle2, ArrowLeft, QrCode, Upload} from 'lucide-react';
-import logo from '../../assets/logo.png';
+import logo from '../../assets/logo';
 import { registerSchema, type RegisterForm } from '../../schemas';
 import { registerAccount, getRegistrationQr, type RegistrationQr } from '../../services/auth.service';
 import { fileToDataUrl } from '../../services/payments.service';
