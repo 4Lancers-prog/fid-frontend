@@ -63,6 +63,12 @@ export const vehicleSchema = z.object({
 export const trailerSchema = z.object({
   applicantName: z.string().trim().min(2, "Please enter the applicant's name."),
   mobile,
+  email: z
+    .string()
+    .trim()
+    .email('Please enter a valid email address.')
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
   trailerRegistrationNumber: optional(),
   trailerType: optional(),
   chassisNumber: optional(),
