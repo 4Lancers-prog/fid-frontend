@@ -33,6 +33,8 @@ export const usersApi = {
   update: async (id: string, patch: Partial<{ name: string; role: UserRole; isActive: boolean }>): Promise<User> =>
     (await api.patch(`/users/${id}`, patch)).data.data,
   resetPassword: async (id: string, password: string) => (await api.patch(`/users/${id}/password`, { password })).data.data,
+  resetLink: async (id: string): Promise<{ token: string; expiresAt: string; user: { id: string; name: string; email: string } }> =>
+    (await api.post(`/users/${id}/reset-link`, {})).data.data,
   approve: async (id: string, role?: string) => (await api.patch(`/users/${id}/approve`, role ? { role } : {})).data.data,
   reject: async (id: string) => (await api.patch(`/users/${id}/reject`, {})).data.data,
   adjustWallet: async (userId: string, amountRupees: number, type: 'credit' | 'debit', reason: string) =>
@@ -51,8 +53,13 @@ export const applicationsApi = {
     (await api.patch(`/applications/${serviceType}/${id}/status`, { status, remarks })).data.data,
 };
 
+export interface ServiceSettingsData {
+  enabledServices: Record<string, boolean>;
+  serviceCharges: Record<string, number>; // paise
+}
+
 export const serviceSettingsApi = {
-  get: async (): Promise<{ enabledServices: Record<string, boolean> }> => (await api.get('/service-settings')).data.data,
-  update: async (enabledServices: Record<string, boolean>): Promise<{ enabledServices: Record<string, boolean> }> =>
-    (await api.put('/service-settings', { enabledServices })).data.data,
+  get: async (): Promise<ServiceSettingsData> => (await api.get('/service-settings')).data.data,
+  update: async (payload: { enabledServices?: Record<string, boolean>; serviceCharges?: Record<string, number> }): Promise<ServiceSettingsData> =>
+    (await api.put('/service-settings', payload)).data.data,
 };

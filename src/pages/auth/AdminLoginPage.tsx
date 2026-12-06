@@ -75,11 +75,11 @@ export function AdminLoginPage() {
         <form onSubmit={handleSubmit(onSubmit)} noValidate>
           <div className="[&_label]:text-slate-200">
             <FormField label={t('common.email')} htmlFor="admin-email" required error={errors.email?.message}>
-              <Input id="admin-email" type="email" autoComplete="email" hasError={!!errors.email} placeholder="admin@farmerportal.local" {...register('email')} />
+              <Input id="admin-email" type="email" autoComplete="email" hasError={!!errors.email} {...register('email')} />
             </FormField>
 
             <FormField label={t('common.password')} htmlFor="admin-password" required error={errors.password?.message}>
-              <Input id="admin-password" type="password" autoComplete="current-password" hasError={!!errors.password} placeholder="••••••••" {...register('password')} />
+              <Input id="admin-password" type="password" autoComplete="current-password" hasError={!!errors.password} {...register('password')} />
             </FormField>
           </div>
 

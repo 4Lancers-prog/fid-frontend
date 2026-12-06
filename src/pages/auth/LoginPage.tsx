@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate, Link } from 'react-router-dom';
-import { Sprout } from 'lucide-react';
+import logo from '../../assets/logo';
 import { loginSchema, type LoginForm } from '../../schemas';
 import { useAuthStore } from '../../store/authStore';
 import { normaliseError } from '../../lib/api';
@@ -52,9 +52,7 @@ export function LoginPage() {
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-lg">
         <div className="mb-4 flex justify-end"><LanguageSwitcher /></div>
         <div className="mb-6 flex flex-col items-center text-center">
-          <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 to-gold-500 text-white">
-            <Sprout className="h-6 w-6" />
-          </span>
+          <img src={logo} alt="Digital Karnataka" className="mb-4 h-16 w-auto" />
           <h1 className="text-xl font-bold text-slate-800">{t('auth.login.title')}</h1>
           <p className="mt-1 text-sm text-slate-500">{t('auth.login.subtitle')}</p>
         </div>
@@ -67,11 +65,11 @@ export function LoginPage() {
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate>
           <FormField label={t('common.email')} htmlFor="email" required error={errors.email?.message}>
-            <Input id="email" type="email" autoComplete="email" hasError={!!errors.email} placeholder="admin@farmerportal.local" {...register('email')} />
+            <Input id="email" type="email" autoComplete="email" hasError={!!errors.email} {...register('email')} />
           </FormField>
 
           <FormField label={t('common.password')} htmlFor="password" required error={errors.password?.message}>
-            <Input id="password" type="password" autoComplete="current-password" hasError={!!errors.password} placeholder="••••••••" {...register('password')} />
+            <Input id="password" type="password" autoComplete="current-password" hasError={!!errors.password} {...register('password')} />
           </FormField>
 
           <Button type="submit" className="mt-2 w-full" loading={isSubmitting}>

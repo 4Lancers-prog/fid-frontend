@@ -63,6 +63,12 @@ export const vehicleSchema = z.object({
 export const trailerSchema = z.object({
   applicantName: z.string().trim().min(2, "Please enter the applicant's name."),
   mobile,
+  email: z
+    .string()
+    .trim()
+    .email('Please enter a valid email address.')
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
   trailerRegistrationNumber: optional(),
   trailerType: optional(),
   chassisNumber: optional(),
@@ -101,7 +107,7 @@ export const createUserSchema = z.object({
     .min(8, 'Password must be at least 8 characters long.')
     .regex(/[A-Za-z]/, 'Password must contain at least one letter.')
     .regex(/\d/, 'Password must contain at least one number.'),
-  role: z.enum(['super_admin', 'admin', 'operator', 'loan_executive', 'viewer'], { message: 'Please select a role.' }),
+  role: z.enum(['super_admin', 'admin', 'operator'], { message: 'Please select a role.' }),
 });
 
 export const registerSchema = z

@@ -12,6 +12,11 @@ export async function createFarmer(input: FarmerForm): Promise<Farmer> {
   return res.data.data;
 }
 
+export async function getFarmerAadhaar(id: string): Promise<string> {
+  const res = await api.get(`/farmers/${id}/aadhaar`);
+  return res.data.data.aadhaar as string;
+}
+
 export async function getFarmer(id: string): Promise<Farmer> {
   const res = await api.get(`/farmers/${id}`);
   return res.data.data;

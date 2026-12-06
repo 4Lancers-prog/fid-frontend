@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { ZodType } from 'zod';
-import { Plus, Search, Pencil } from 'lucide-react';
+import { Plus, Search, Pencil, Eye, FileText, Download } from 'lucide-react';
 import type { ModuleApi } from '../../services/applications.service';
 import type { ServiceApplication, ApplicationStatus, FieldError, UserRole } from '../../types';
 import { normaliseError } from '../../lib/api';
@@ -23,7 +23,7 @@ import { useAuthStore } from '../../store/authStore';
 export interface FieldConfig {
   name: string;
   label: string;
-  type: 'text' | 'number' | 'tel' | 'textarea' | 'select' | 'date';
+  type: 'text' | 'number' | 'tel' | 'email' | 'textarea' | 'select' | 'date';
   options?: { value: string; label: string }[];
   placeholder?: string;
   required?: boolean;
@@ -53,7 +53,7 @@ const LIMIT = 10;
 export function ApplicationModule({ title, description, api, schema, fields, columns, createRoles, createLabel }: Props) {
   const hasRole = useAuthStore((s) => s.hasRole);
   const canCreate = hasRole(...createRoles);
-  const canEditStatus = hasRole('admin', 'operator', 'loan_executive'); // not customers
+  const canEditStatus = hasRole('admin', 'operator'); // operators can edit their own; admins all
 
   const [data, setData] = useState<{ items: ServiceApplication[]; total: number } | null>(null);
   const [search, setSearch] = useState('');
@@ -64,6 +64,7 @@ export function ApplicationModule({ title, description, api, schema, fields, col
   const [toast, setToast] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [statusTarget, setStatusTarget] = useState<ServiceApplication | null>(null);
+  const [viewTarget, setViewTarget] = useState<ServiceApplication | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -184,14 +185,22 @@ export function ApplicationModule({ title, description, api, schema, fields, col
                       <StatusBadge status={row.status} />
                     </td>
                     <td className="px-4 py-3 text-right">
-                      {canEditStatus && (
+                      <div className="flex items-center justify-end gap-2">
                         <button
-                          onClick={() => setStatusTarget(row)}
+                          onClick={() => setViewTarget(row)}
                           className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
                         >
-                          <Pencil className="h-3 w-3" /> Status
+                          <Eye className="h-3 w-3" /> View
                         </button>
-                      )}
+                        {canEditStatus && (
+                          <button
+                            onClick={() => setStatusTarget(row)}
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                          >
+                            <Pencil className="h-3 w-3" /> Status
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -239,7 +248,133 @@ export function ApplicationModule({ title, description, api, schema, fields, col
           showToast('Status updated.');
         }}
       />
+
+      <DetailModal target={viewTarget} api={api} columns={columns} fields={fields} onClose={() => setViewTarget(null)} />
     </div>
+  );
+}
+
+interface AppDocument {
+  _id?: string;
+  id?: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes?: number;
+  category?: string;
+  data?: string;
+  createdAt?: string;
+}
+
+/** Read-only detail view: full application details + the documents the operator attached. */
+function DetailModal({
+  target,
+  api,
+  columns,
+  fields,
+  onClose,
+}: {
+  target: ServiceApplication | null;
+  api: ModuleApi;
+  columns: ColumnConfig[];
+  fields: FieldConfig[];
+  onClose: () => void;
+}) {
+  const [record, setRecord] = useState<ServiceApplication | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!target) { setRecord(null); setError(null); return; }
+    setLoading(true); setError(null);
+    api
+      .getOne(target.id)
+      .then(setRecord)
+      .catch((e) => setError(normaliseError(e).message))
+      .finally(() => setLoading(false));
+  }, [target, api]);
+
+  const docs: AppDocument[] = (record?.documents as AppDocument[] | undefined) ?? [];
+
+  // Build a readable label map from the configured columns + form fields.
+  const labelFor = (key: string) =>
+    columns.find((c) => c.key === key)?.label ?? fields.find((f) => f.name === key)?.label ?? key;
+
+  // Fields worth showing in the detail panel (skip internal/large ones).
+  const SKIP = new Set(['id', '_id', '__v', 'documents', 'status', 'createdBy', 'updatedBy', 'assignedTo', 'farmer']);
+  const entries = record
+    ? Object.entries(record).filter(([k, v]) => !SKIP.has(k) && v !== undefined && v !== null && typeof v !== 'object')
+    : [];
+
+  return (
+    <Modal open={!!target} onClose={onClose} title="Application details" widthClass="max-w-2xl">
+      {loading ? (
+        <p className="py-6 text-center text-sm text-slate-500">Loading…</p>
+      ) : error ? (
+        <Alert tone="error">{error}</Alert>
+      ) : record ? (
+        <div className="space-y-5">
+          <div className="flex items-center gap-2">
+            <StatusBadge status={record.status} />
+            {record.createdAt && <span className="text-xs text-slate-400">Submitted {new Date(record.createdAt).toLocaleString()}</span>}
+          </div>
+
+          <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+            {entries.map(([k, v]) => (
+              <div key={k} className="flex flex-col border-b border-slate-100 py-1">
+                <span className="text-xs font-medium uppercase text-slate-400">{labelFor(k)}</span>
+                <span className="text-sm text-slate-700">{String(v)}</span>
+              </div>
+            ))}
+          </div>
+
+          {record.remarks ? (
+            <div>
+              <span className="text-xs font-medium uppercase text-slate-400">Remarks</span>
+              <p className="text-sm text-slate-700">{String(record.remarks)}</p>
+            </div>
+          ) : null}
+
+          <div>
+            <p className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-700">
+              <FileText className="h-4 w-4" /> Attached documents ({docs.length})
+            </p>
+            {docs.length === 0 ? (
+              <p className="text-sm text-slate-500">No documents were attached to this application.</p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {docs.map((d) => {
+                  const isImage = d.mimeType?.startsWith('image/');
+                  return (
+                    <div key={d._id ?? d.id ?? d.fileName} className="rounded-lg border border-slate-200 p-3">
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <span className="truncate text-sm font-medium text-slate-700" title={d.fileName}>{d.fileName}</span>
+                        {d.category && <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] uppercase text-slate-500">{d.category}</span>}
+                      </div>
+                      {d.data && isImage ? (
+                        <a href={d.data} target="_blank" rel="noreferrer">
+                          <img src={d.data} alt={d.fileName} className="h-32 w-full rounded-md object-contain bg-slate-50" />
+                        </a>
+                      ) : (
+                        <div className="flex h-32 items-center justify-center rounded-md bg-slate-50 text-slate-400"><FileText className="h-8 w-8" /></div>
+                      )}
+                      {d.data && (
+                        <a
+                          href={d.data}
+                          download={d.fileName}
+                          className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline"
+                        >
+                          <Download className="h-3 w-3" /> Open / download
+                        </a>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      ) : null}
+    </Modal>
   );
 }
 
@@ -326,7 +461,7 @@ function CreateModal({
                   ) : (
                     <Input
                       id={f.name}
-                      type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : f.type === 'tel' ? 'tel' : 'text'}
+                      type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : f.type === 'tel' ? 'tel' : f.type === 'email' ? 'email' : 'text'}
                       hasError={!!error}
                       placeholder={f.placeholder}
                       {...register(f.name)}

@@ -5,12 +5,12 @@ import { HomePage } from '../pages/public/HomePage';
 import { RegisterPage } from '../pages/public/RegisterPage';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { AdminLoginPage } from '../pages/auth/AdminLoginPage';
+import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage';
 import { MobileUploadPage } from '../pages/upload/MobileUploadPage';
 import { DashboardPage } from '../pages/dashboard/DashboardPage';
 import { FidCardMakerPage } from '../pages/fid/FidCardMakerPage';
 import { FarmersPage } from '../pages/farmers/FarmersPage';
 import { WalletPage } from '../pages/placeholder/WalletPage';
-import { CropPage } from '../pages/crop/CropPage';
 import { VehiclePage } from '../pages/vehicle/VehiclePage';
 import { TrailerPage } from '../pages/trailer/TrailerPage';
 import { LoanPage } from '../pages/loan/LoanPage';
@@ -29,6 +29,7 @@ export function AppRouter() {
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/admin/login" element={<AdminLoginPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/upload" element={<MobileUploadPage />} />
 
       {/* Authenticated app */}
@@ -44,11 +45,10 @@ export function AppRouter() {
         <Route path="/farmers" element={<FarmersPage />} />
         <Route path="/wallet" element={<WalletPage />} />
         <Route path="/lookup" element={<ProtectedRoute roles={['admin']}><LookupPage /></ProtectedRoute>} />
-        <Route path="/crop-insurance" element={<ProtectedRoute roles={['admin', 'operator', 'viewer', 'customer']}><CropPage /></ProtectedRoute>} />
-        <Route path="/vehicle-insurance" element={<ProtectedRoute roles={['admin', 'operator', 'viewer', 'customer']}><VehiclePage /></ProtectedRoute>} />
-        <Route path="/trailer-certificate" element={<ProtectedRoute roles={['admin', 'operator', 'viewer', 'customer']}><TrailerPage /></ProtectedRoute>} />
-        <Route path="/loan-leads" element={<ProtectedRoute roles={['admin', 'loan_executive', 'viewer', 'customer']}><LoanPage /></ProtectedRoute>} />
-        <Route path="/documents" element={<ProtectedRoute roles={['admin', 'operator', 'viewer', 'loan_executive', 'customer']}><DocumentScannerPage /></ProtectedRoute>} />
+        <Route path="/vehicle-insurance" element={<ProtectedRoute roles={['admin', 'operator']}><VehiclePage /></ProtectedRoute>} />
+        <Route path="/trailer-certificate" element={<ProtectedRoute roles={['admin', 'operator']}><TrailerPage /></ProtectedRoute>} />
+        <Route path="/loan-leads" element={<ProtectedRoute roles={['admin', 'operator']}><LoanPage /></ProtectedRoute>} />
+        <Route path="/documents" element={<ProtectedRoute roles={['admin', 'operator']}><DocumentScannerPage /></ProtectedRoute>} />
         <Route path="/payments" element={<PaymentsPage />} />
         <Route path="/applications" element={<ProtectedRoute roles={['admin']}><ApplicationsPage /></ProtectedRoute>} />
         <Route path="/admin" element={<ProtectedRoute roles={['super_admin', 'admin']}><AdminPage /></ProtectedRoute>} />

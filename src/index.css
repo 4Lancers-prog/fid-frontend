@@ -17,15 +17,19 @@ body { @apply bg-slate-50 text-slate-800 antialiased; }
   #fid-print-container, #fid-print-container * { visibility: visible !important; }
   #fid-print-container {
     position: absolute; left: 0; top: 0;
-    width: 6in !important; height: 4in !important;
-    margin: 0 !important; padding: 0 !important;
-    display: flex !important; align-items: center; justify-content: center;
-    background: #ffffff !important;
+    width: 100% !important;
+    /* 4x6 portrait: stack the front and back vertically, centred on the sheet. */
+    display: flex !important; flex-direction: column !important; flex-wrap: nowrap !important;
+    align-items: center; justify-content: flex-start; gap: 6mm;
+    padding: 0 !important; margin: 0 !important; background: #ffffff !important;
   }
-  @page { size: 6in 4in landscape; margin: 0; }
+  #fid-print-container .side-label { display: none !important; }
+  .fid-watermark { display: none !important; }
+  /* Force 4x6 inch photo paper in portrait orientation. */
+  @page { size: 4in 6in portrait; margin: 6mm; }
   .fid-card-print {
-    width: 85.6mm !important; height: 54mm !important;
-    box-shadow: none !important;
+    width: 85.6mm !important; height: 53.98mm !important;
+    box-shadow: none !important; break-inside: avoid;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }

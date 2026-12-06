@@ -35,6 +35,7 @@ export function LookupPage() {
     register,
     handleSubmit,
     setError,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<DetailsForm>({ resolver: zodResolver(farmerSchema.omit({ aadhaarNumber: true }) as never) });
 
@@ -51,7 +52,31 @@ export function LookupPage() {
     try {
       const res = await lookupByAadhaar(normalisedAadhaar);
       if (res.exists && res.farmer) {
+        // Already in our database — offer to reuse, and pre-fill the form from the saved profile.
         setExisting(res.farmer);
+        reset({
+          name: res.farmer.name,
+          gender: res.farmer.gender as DetailsForm['gender'],
+          fid: res.farmer.fid,
+          mobile: res.farmer.mobile ?? '',
+          village: res.farmer.village ?? '',
+          taluk: res.farmer.taluk ?? '',
+          district: res.farmer.district ?? '',
+          address: res.farmer.address ?? '',
+        });
+      } else if (res.details) {
+        // Fetched from the authorized FRUITS/K-Kisan API — auto-fill the verified details.
+        reset({
+          name: res.details.name ?? '',
+          gender: res.details.gender as DetailsForm['gender'],
+          fid: res.details.fid ?? '',
+          mobile: res.details.mobile ?? '',
+          village: res.details.village ?? '',
+          taluk: res.details.taluk ?? '',
+          district: res.details.district ?? '',
+          address: res.details.address ?? '',
+        });
+        setStep(2);
       } else {
         setStep(2);
       }

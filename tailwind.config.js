@@ -4,17 +4,19 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Digital Karnataka navy (government blue)
         brand: {
-          50: '#f0fdf4', 100: '#dcfce7', 200: '#bbf7d0', 300: '#86efac',
-          400: '#4ade80', 500: '#16a34a', 600: '#15803d', 700: '#166534',
-          800: '#14532d', 900: '#064e3b',
+          50: '#eef4fb', 100: '#d6e6f7', 200: '#aecbe9', 300: '#79a6d6',
+          400: '#3d79bd', 500: '#17519e', 600: '#0b3c7d', 700: '#0a3368',
+          800: '#0a2a55', 900: '#071d3d',
         },
         gold: {
-          100: '#fef9c3', 300: '#fde047', 400: '#facc15', 500: '#eab308', 600: '#ca8a04',
+          100: '#fff3cf', 300: '#ffd96b', 400: '#f5b800', 500: '#e3a900', 600: '#b98700',
         },
+        flag: { red: '#d31919', dark: '#a91f2a' },
       },
       fontFamily: {
-        sans: ['system-ui', '-apple-system', 'Noto Sans Kannada', 'sans-serif'],
+        sans: ['Inter', 'system-ui', '-apple-system', 'Noto Sans Kannada', 'sans-serif'],
       },
     },
   },

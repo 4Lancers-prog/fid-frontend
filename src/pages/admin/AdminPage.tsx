@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useT } from '../../i18n';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Plus, Pencil, Wallet, ShieldCheck, ScrollText, ClipboardCheck, CheckCircle2, XCircle, ListChecks } from 'lucide-react';
+import { Plus, Pencil, Wallet, ShieldCheck, ScrollText, ClipboardCheck, CheckCircle2, XCircle, ListChecks, KeyRound, Copy, Check } from 'lucide-react';
 import { usersApi, auditApi, serviceSettingsApi, type AuditEntry } from '../../services/admin.service';
 import { createUserSchema } from '../../schemas';
 import type { User, UserRole, FieldError } from '../../types';
@@ -23,9 +23,6 @@ const ROLES: { value: UserRole; label: string }[] = [
   { value: 'super_admin', label: 'Super Admin' },
   { value: 'admin', label: 'Admin' },
   { value: 'operator', label: 'Operator' },
-  { value: 'loan_executive', label: 'Loan Executive' },
-  { value: 'viewer', label: 'Viewer' },
-  { value: 'customer', label: 'Customer' },
 ];
 const roleLabel = (r: string) => ROLES.find((x) => x.value === r)?.label ?? r;
 
@@ -84,7 +81,7 @@ function RegistrationsTab() {
   const approve = async (u: User) => {
     setBusyId(u.id); setError(null);
     try {
-      await usersApi.approve(u.id, roles[u.id] ?? 'customer');
+      await usersApi.approve(u.id, roles[u.id] ?? 'operator');
       showToast(`Approved ${u.name}.`);
       load();
     } catch (e) { setError(normaliseError(e).message); } finally { setBusyId(null); }
@@ -143,7 +140,7 @@ function RegistrationsTab() {
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      <Select value={roles[u.id] ?? 'customer'} onChange={(e) => setRoles((r) => ({ ...r, [u.id]: e.target.value as UserRole }))} className="max-w-[160px]">
+                      <Select value={roles[u.id] ?? 'operator'} onChange={(e) => setRoles((r) => ({ ...r, [u.id]: e.target.value as UserRole }))} className="max-w-[160px]">
                         {ROLES.filter((r) => r.value !== 'super_admin').map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
                       </Select>
                     </td>
@@ -177,6 +174,7 @@ function UsersTab() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<User | null>(null);
   const [walletTarget, setWalletTarget] = useState<User | null>(null);
+  const [resetTarget, setResetTarget] = useState<User | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -240,6 +238,7 @@ function UsersTab() {
                     <td className="px-4 py-3 text-right">
                       <div className="flex justify-end gap-2">
                         <button onClick={() => setEditTarget(u)} className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"><Pencil className="h-3 w-3" /> Edit</button>
+                        <button onClick={() => setResetTarget(u)} className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"><KeyRound className="h-3 w-3" /> Reset link</button>
                         <button onClick={() => setWalletTarget(u)} className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"><Wallet className="h-3 w-3" /> Top-up</button>
                       </div>
                     </td>
@@ -253,6 +252,7 @@ function UsersTab() {
 
       <CreateUserModal open={createOpen} onClose={() => setCreateOpen(false)} onDone={() => { setCreateOpen(false); load(); showToast('User created.'); }} />
       <EditUserModal target={editTarget} onClose={() => setEditTarget(null)} onDone={() => { setEditTarget(null); load(); showToast('User updated.'); }} />
+      <ResetLinkModal target={resetTarget} onClose={() => setResetTarget(null)} />
       <WalletModal target={walletTarget} onClose={() => setWalletTarget(null)} onDone={() => { setWalletTarget(null); showToast('Wallet adjusted.'); }} />
     </div>
   );
@@ -359,28 +359,81 @@ function WalletModal({ target, onClose, onDone }: { target: User | null; onClose
 }
 
 
+function ResetLinkModal({ target, onClose }: { target: User | null; onClose: () => void }) {
+  const [link, setLink] = useState('');
+  const [expiresAt, setExpiresAt] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!target) return;
+    setLink(''); setExpiresAt(null); setError(null); setCopied(false); setLoading(true);
+    usersApi
+      .resetLink(target.id)
+      .then((r) => { setLink(`${window.location.origin}/reset-password?token=${r.token}`); setExpiresAt(r.expiresAt); })
+      .catch((e) => setError(normaliseError(e).message))
+      .finally(() => setLoading(false));
+  }, [target]);
+
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { /* clipboard blocked */ }
+  };
+
+  return (
+    <Modal open={!!target} onClose={onClose} title={`Password reset link — ${target?.name ?? ''}`}>
+      {error && <div className="mb-4"><Alert tone="error">{error}</Alert></div>}
+      {loading ? (
+        <p className="py-6 text-center text-sm text-slate-500">Generating link…</p>
+      ) : link ? (
+        <div className="space-y-4">
+          <p className="text-sm text-slate-600">Share this one-time link with <span className="font-medium text-slate-800">{target?.email}</span>. They can open it to set a new password — you never see it.</p>
+          <div className="flex gap-2">
+            <Input readOnly value={link} onFocus={(e) => e.currentTarget.select()} className="flex-1 font-mono text-xs" />
+            <Button type="button" onClick={copy}>{copied ? <><Check className="h-4 w-4" /> Copied</> : <><Copy className="h-4 w-4" /> Copy</>}</Button>
+          </div>
+          {expiresAt && <p className="text-xs text-slate-500">Expires at {new Date(expiresAt).toLocaleString()} and can be used once.</p>}
+        </div>
+      ) : null}
+      <div className="mt-6 flex justify-end"><Button type="button" variant="ghost" onClick={onClose}>Close</Button></div>
+    </Modal>
+  );
+}
+
 function ServicesTab() {
   const SERVICES: { key: string; label: string; desc: string }[] = [
-    { key: 'crop', label: 'Crop Insurance', desc: 'Let customers create crop insurance applications.' },
-    { key: 'vehicle', label: 'Vehicle Insurance', desc: 'Let customers create vehicle insurance applications.' },
-    { key: 'trailer', label: 'Usha Tailoring Certificate', desc: 'Let customers apply for Usha tailoring certificates.' },
-    { key: 'loan', label: 'Loan', desc: 'Let customers submit loan applications.' },
+    { key: 'vehicle', label: 'Vehicle Insurance', desc: 'Let operators create vehicle insurance applications.' },
+    { key: 'trailer', label: 'Usha Tailoring Certificate', desc: 'Let operators apply for Usha tailoring certificates.' },
+    { key: 'loan', label: 'Loan', desc: 'Let operators submit loan applications.' },
   ];
   const [enabled, setEnabled] = useState<Record<string, boolean> | null>(null);
+  const [charges, setCharges] = useState<Record<string, string>>({}); // rupees as strings for the inputs
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    serviceSettingsApi.get().then((r) => setEnabled(r.enabledServices)).catch((e) => setError(normaliseError(e).message));
+    serviceSettingsApi
+      .get()
+      .then((r) => {
+        setEnabled(r.enabledServices);
+        // paise → rupees for display
+        const rupees: Record<string, string> = {};
+        Object.entries(r.serviceCharges ?? {}).forEach(([k, v]) => { rupees[k] = (Number(v) / 100).toString(); });
+        setCharges(rupees);
+      })
+      .catch((e) => setError(normaliseError(e).message));
   }, []);
 
   const save = async () => {
     if (!enabled) return;
     setSaving(true); setError(null);
     try {
-      await serviceSettingsApi.update(enabled);
-      setToast('Services updated.'); setTimeout(() => setToast(null), 4000);
+      // rupees → paise
+      const serviceCharges: Record<string, number> = {};
+      Object.entries(charges).forEach(([k, v]) => { serviceCharges[k] = Math.max(0, Math.round((Number(v) || 0) * 100)); });
+      await serviceSettingsApi.update({ enabledServices: enabled, serviceCharges });
+      setToast('Services and charges updated.'); setTimeout(() => setToast(null), 4000);
     } catch (e) { setError(normaliseError(e).message); } finally { setSaving(false); }
   };
 
@@ -389,23 +442,36 @@ function ServicesTab() {
 
   return (
     <Card className="max-w-2xl">
-      <h2 className="mb-1 text-sm font-bold text-slate-700">Applications available to customers</h2>
-      <p className="mb-4 text-xs text-slate-500">Turn a service on to let customers create and upload that application type. Operators and admins can always use every service.</p>
+      <h2 className="mb-1 text-sm font-bold text-slate-700">Services &amp; charges</h2>
+      <p className="mb-4 text-xs text-slate-500">Turn a service on to let operators create that application type, and set the fee (₹) deducted from the operator's wallet on each submission. Set 0 for free. Admins are never charged.</p>
       {toast && <div className="mb-4"><Alert tone="success">{toast}</Alert></div>}
       <div className="space-y-2">
         {SERVICES.map((svc) => (
-          <label key={svc.key} className="flex items-center justify-between rounded-lg border border-slate-200 px-4 py-3">
-            <div>
+          <div key={svc.key} className="flex items-center justify-between gap-4 rounded-lg border border-slate-200 px-4 py-3">
+            <div className="min-w-0">
               <div className="text-sm font-medium text-slate-800">{svc.label}</div>
               <div className="text-xs text-slate-500">{svc.desc}</div>
             </div>
-            <input
-              type="checkbox"
-              checked={!!enabled[svc.key]}
-              onChange={(e) => setEnabled((p) => ({ ...(p ?? {}), [svc.key]: e.target.checked }))}
-              className="h-5 w-5 rounded border-slate-300"
-            />
-          </label>
+            <div className="flex shrink-0 items-center gap-3">
+              <div className="flex items-center gap-1">
+                <span className="text-sm text-slate-500">₹</span>
+                <Input
+                  type="number"
+                  min={0}
+                  value={charges[svc.key] ?? '0'}
+                  onChange={(e) => setCharges((p) => ({ ...p, [svc.key]: e.target.value }))}
+                  className="w-24"
+                />
+              </div>
+              <input
+                type="checkbox"
+                checked={!!enabled[svc.key]}
+                onChange={(e) => setEnabled((p) => ({ ...(p ?? {}), [svc.key]: e.target.checked }))}
+                className="h-5 w-5 rounded border-slate-300"
+                title="Enable this service"
+              />
+            </div>
+          </div>
         ))}
       </div>
       <div className="mt-4"><Button onClick={save} loading={saving}>Save</Button></div>

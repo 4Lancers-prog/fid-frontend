@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Users, IdCard, Sprout, Car, Truck, Landmark, Clock, CheckCircle2, XCircle, Wallet } from 'lucide-react';
+import { Users, IdCard, Car, Truck, Landmark, Clock, CheckCircle2, XCircle, Wallet } from 'lucide-react';
 import { getDashboardStats } from '../../services/dashboard.service';
 import type { DashboardStats } from '../../types';
 import { normaliseError } from '../../lib/api';
@@ -12,7 +12,6 @@ import { useT } from '../../i18n';
 const statCards = [
   { key: 'farmers', labelKey: 'dash.stat.farmers', icon: Users, tone: 'text-brand-600 bg-brand-50' },
   { key: 'fidCards', labelKey: 'dash.stat.fid', icon: IdCard, tone: 'text-sky-600 bg-sky-50' },
-  { key: 'cropApplications', labelKey: 'dash.stat.crop', icon: Sprout, tone: 'text-emerald-600 bg-emerald-50' },
   { key: 'vehicleApplications', labelKey: 'dash.stat.vehicle', icon: Car, tone: 'text-indigo-600 bg-indigo-50' },
   { key: 'trailerApplications', labelKey: 'dash.stat.trailer', icon: Truck, tone: 'text-amber-600 bg-amber-50' },
   { key: 'loanLeads', labelKey: 'dash.stat.loan', icon: Landmark, tone: 'text-rose-600 bg-rose-50' },

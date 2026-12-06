@@ -15,6 +15,11 @@ export function makeModuleApi(basePath: string) {
       const res = await api.get(basePath, { params });
       return res.data.data;
     },
+    getOne: async (id: string): Promise<ServiceApplication> => {
+      // Returns the record with its attached documents populated (file data included) for review.
+      const res = await api.get(`${basePath}/${id}`);
+      return res.data.data;
+    },
     create: async (input: Record<string, unknown>): Promise<ServiceApplication> => {
       const res = await api.post(basePath, input);
       return res.data.data;

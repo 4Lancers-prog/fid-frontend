@@ -18,7 +18,6 @@ import { StatusBadge, STATUS_OPTIONS } from '../../components/common/StatusBadge
 
 const SERVICE_TYPES = [
   { value: '', label: 'All services' },
-  { value: 'crop', label: 'Crop Insurance' },
   { value: 'vehicle', label: 'Vehicle Insurance' },
   { value: 'trailer', label: 'Trailer Certificate' },
   { value: 'loan', label: 'Loan Lead' },

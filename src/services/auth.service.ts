@@ -30,3 +30,8 @@ export async function registerAccount(input: {
 }): Promise<void> {
   await api.post('/auth/register-request', input);
 }
+
+// Public: complete a password reset using the token from an admin-issued link.
+export async function resetPasswordWithToken(token: string, password: string): Promise<void> {
+  await api.post('/auth/reset-password', { token, password });
+}
