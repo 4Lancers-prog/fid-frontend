@@ -19,6 +19,7 @@ import { PaymentsPage } from '../pages/payments/PaymentsPage';
 import { AdminPage } from '../pages/admin/AdminPage';
 import { ApplicationsPage } from '../pages/applications/ApplicationsPage';
 import { LookupPage } from '../pages/lookup/LookupPage';
+import { DynamicApplicationPage } from '../pages/apply/DynamicApplicationPage';
 import { DocumentScannerPage } from '../pages/documents/DocumentScannerPage';
 import { ReportsPage } from '../pages/reports/ReportsPage';
 
@@ -46,11 +47,12 @@ export function AppRouter() {
         <Route path="/fid" element={<ProtectedRoute roles={['admin', 'operator']}><FidCardMakerPage /></ProtectedRoute>} />
         <Route path="/farmers" element={<FarmersPage />} />
         <Route path="/wallet" element={<WalletPage />} />
-        <Route path="/lookup" element={<ProtectedRoute roles={['admin']}><LookupPage /></ProtectedRoute>} />
+        <Route path="/lookup" element={<ProtectedRoute roles={['admin', 'operator']}><LookupPage /></ProtectedRoute>} />
         <Route path="/vehicle-insurance" element={<ProtectedRoute roles={['admin', 'operator']}><VehiclePage /></ProtectedRoute>} />
         <Route path="/trailer-certificate" element={<ProtectedRoute roles={['admin', 'operator']}><TrailerPage /></ProtectedRoute>} />
         <Route path="/loan-leads" element={<ProtectedRoute roles={['admin', 'operator']}><LoanPage /></ProtectedRoute>} />
         <Route path="/documents" element={<ProtectedRoute roles={['admin', 'operator']}><DocumentScannerPage /></ProtectedRoute>} />
+        <Route path="/apply/:id" element={<ProtectedRoute roles={['admin', 'operator']}><DynamicApplicationPage /></ProtectedRoute>} />
         <Route path="/payments" element={<PaymentsPage />} />
         <Route path="/applications" element={<ProtectedRoute roles={['admin']}><ApplicationsPage /></ProtectedRoute>} />
         <Route path="/admin" element={<ProtectedRoute roles={['super_admin', 'admin']}><AdminPage /></ProtectedRoute>} />

@@ -2,7 +2,8 @@ import { useEffect, useState, useCallback } from 'react';
 import { useT } from '../../i18n';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Plus, Pencil, Wallet, ShieldCheck, ScrollText, ClipboardCheck, CheckCircle2, XCircle, ListChecks, KeyRound, Copy, Check } from 'lucide-react';
+import { Plus, Pencil, Wallet, ShieldCheck, ScrollText, ClipboardCheck, CheckCircle2, XCircle, ListChecks, KeyRound, Copy, Check, LayoutGrid } from 'lucide-react';
+import { ApplicationTypesTab } from './ApplicationTypesTab';
 import { usersApi, auditApi, serviceSettingsApi, type AuditEntry } from '../../services/admin.service';
 import { createUserSchema } from '../../schemas';
 import type { User, UserRole, FieldError } from '../../types';
@@ -28,7 +29,7 @@ const roleLabel = (r: string) => ROLES.find((x) => x.value === r)?.label ?? r;
 
 export function AdminPage() {
   const t = useT();
-  const [tab, setTab] = useState<'users' | 'registrations' | 'services' | 'audit'>('registrations');
+  const [tab, setTab] = useState<'users' | 'registrations' | 'services' | 'apptypes' | 'audit'>('registrations');
   const tabCls = (active: boolean) =>
     `flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 font-medium ${active ? 'bg-brand-50 text-brand-700' : 'text-slate-500 hover:bg-slate-50'}`;
   return (
@@ -47,11 +48,14 @@ export function AdminPage() {
         <button onClick={() => setTab('services')} className={tabCls(tab === 'services')}>
           <ListChecks className="h-4 w-4" /> Services
         </button>
+        <button onClick={() => setTab('apptypes')} className={tabCls(tab === 'apptypes')}>
+          <LayoutGrid className="h-4 w-4" /> Applications
+        </button>
         <button onClick={() => setTab('audit')} className={tabCls(tab === 'audit')}>
           <ScrollText className="h-4 w-4" /> Audit Log
         </button>
       </div>
-      {tab === 'registrations' ? <RegistrationsTab /> : tab === 'users' ? <UsersTab /> : tab === 'services' ? <ServicesTab /> : <AuditTab />}
+      {tab === 'registrations' ? <RegistrationsTab /> : tab === 'users' ? <UsersTab /> : tab === 'services' ? <ServicesTab /> : tab === 'apptypes' ? <ApplicationTypesTab /> : <AuditTab />}
     </div>
   );
 }
