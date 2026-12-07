@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 export const loginSchema = z.object({
-  email: z.string().trim().email('Enter a valid email address.'),
+  // Either an email address or an admin-assigned login ID.
+  identifier: z.string().trim().min(1, 'Please enter your email or login ID.'),
   password: z.string().min(1, 'Please enter your password.'),
 });
 export type LoginForm = z.infer<typeof loginSchema>;
@@ -102,6 +103,12 @@ export const rechargeSchema = z.object({
 export const createUserSchema = z.object({
   name: z.string().trim().min(2, "Please enter the user's name."),
   email: z.string().trim().email('Enter a valid email address.'),
+  loginId: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9._-]{3,32}$/, 'Login ID must be 3–32 characters: letters, digits, dot, underscore or hyphen.')
+    .optional()
+    .or(z.literal('')),
   password: z
     .string()
     .min(8, 'Password must be at least 8 characters long.')

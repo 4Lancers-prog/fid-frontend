@@ -227,6 +227,7 @@ function UsersTab() {
                 <tr>
                   <th className="px-4 py-3 font-semibold">Name</th>
                   <th className="px-4 py-3 font-semibold">Email</th>
+                  <th className="px-4 py-3 font-semibold">Login ID</th>
                   <th className="px-4 py-3 font-semibold">Role</th>
                   <th className="px-4 py-3 font-semibold">Status</th>
                   <th className="px-4 py-3 font-semibold text-right">Actions</th>
@@ -237,6 +238,7 @@ function UsersTab() {
                   <tr key={u.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3 font-medium text-slate-800">{u.name}</td>
                     <td className="px-4 py-3 text-slate-600">{u.email}</td>
+                    <td className="px-4 py-3">{u.loginId ? <span className="font-mono text-xs text-slate-600">{u.loginId}</span> : <span className="text-slate-300">—</span>}</td>
                     <td className="px-4 py-3"><Badge tone="sky">{roleLabel(u.role)}</Badge></td>
                     <td className="px-4 py-3">{u.isActive ? <Badge tone="green">Active</Badge> : <Badge tone="red">Inactive</Badge>}</td>
                     <td className="px-4 py-3 text-right">
@@ -264,17 +266,17 @@ function UsersTab() {
 
 function CreateUserModal({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
   const [formError, setFormError] = useState<string | null>(null);
-  const { register, handleSubmit, reset, setError, formState: { errors, isSubmitting } } = useForm<{ name: string; email: string; password: string; role: UserRole }>({ resolver: zodResolver(createUserSchema as never) });
+  const { register, handleSubmit, reset, setError, formState: { errors, isSubmitting } } = useForm<{ name: string; email: string; loginId?: string; password: string; role: UserRole }>({ resolver: zodResolver(createUserSchema as never) });
   useEffect(() => { if (open) { reset(); setFormError(null); } }, [open, reset]);
 
-  const onSubmit = async (v: { name: string; email: string; password: string; role: UserRole }) => {
+  const onSubmit = async (v: { name: string; email: string; loginId?: string; password: string; role: UserRole }) => {
     setFormError(null);
     try {
       await usersApi.create(v);
       onDone();
     } catch (e) {
       const err = normaliseError(e);
-      err.fields?.forEach((fe: FieldError) => setError(fe.field as 'email' | 'name' | 'password' | 'role', { message: fe.message }));
+      err.fields?.forEach((fe: FieldError) => setError(fe.field as 'email' | 'name' | 'loginId' | 'password' | 'role', { message: fe.message }));
       setFormError(err.message);
     }
   };
@@ -285,6 +287,7 @@ function CreateUserModal({ open, onClose, onDone }: { open: boolean; onClose: ()
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <FormField label="Name" htmlFor="u-name" required error={errors.name?.message}><Input id="u-name" hasError={!!errors.name} {...register('name')} /></FormField>
         <FormField label="Email" htmlFor="u-email" required error={errors.email?.message}><Input id="u-email" type="email" hasError={!!errors.email} {...register('email')} /></FormField>
+        <FormField label="Login ID" htmlFor="u-loginid" error={errors.loginId?.message} hint="Leave blank to auto-generate in the admin format (operators). The user signs in with this ID or their email."><Input id="u-loginid" hasError={!!errors.loginId} placeholder="auto-generated if blank" {...register('loginId')} /></FormField>
         <FormField label="Temporary Password" htmlFor="u-pass" required error={errors.password?.message} hint="At least 8 characters with a letter and a number."><Input id="u-pass" type="text" hasError={!!errors.password} {...register('password')} /></FormField>
         <FormField label="Role" htmlFor="u-role" required error={errors.role?.message}>
           <Select id="u-role" defaultValue="" hasError={!!errors.role} {...register('role')}>
@@ -304,15 +307,20 @@ function CreateUserModal({ open, onClose, onDone }: { open: boolean; onClose: ()
 function EditUserModal({ target, onClose, onDone }: { target: User | null; onClose: () => void; onDone: () => void }) {
   const [role, setRole] = useState<UserRole>('operator');
   const [isActive, setIsActive] = useState(true);
+  const [loginId, setLoginId] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { if (target) { setRole(target.role); setIsActive(target.isActive); setError(null); } }, [target]);
+  useEffect(() => { if (target) { setRole(target.role); setIsActive(target.isActive); setLoginId(target.loginId ?? ''); setError(null); } }, [target]);
 
   const save = async () => {
     if (!target) return;
     setSaving(true); setError(null);
     try {
-      await usersApi.update(target.id, { role, isActive });
+      // Only send loginId when it changed, so an unchanged blank doesn't trip validation.
+      const trimmed = loginId.trim();
+      const patch: { role: UserRole; isActive: boolean; loginId?: string } = { role, isActive };
+      if (trimmed && trimmed !== (target.loginId ?? '')) patch.loginId = trimmed;
+      await usersApi.update(target.id, patch);
       onDone();
     } catch (e) { setError(normaliseError(e).message); } finally { setSaving(false); }
   };
@@ -320,6 +328,7 @@ function EditUserModal({ target, onClose, onDone }: { target: User | null; onClo
   return (
     <Modal open={!!target} onClose={onClose} title={`Edit ${target?.name ?? ''}`}>
       {error && <div className="mb-4"><Alert tone="error">{error}</Alert></div>}
+      <FormField label="Login ID" htmlFor="e-loginid" hint="The operator can sign in with this ID (or their email) and password."><Input id="e-loginid" value={loginId} onChange={(e) => setLoginId(e.target.value)} placeholder="e.g. operator001" /></FormField>
       <FormField label="Role" htmlFor="e-role"><Select id="e-role" value={role} onChange={(e) => setRole(e.target.value as UserRole)}>{ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}</Select></FormField>
       <label className="mb-4 flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="h-4 w-4 rounded border-slate-300" /> Account active</label>
       <div className="flex justify-end gap-2">
@@ -412,6 +421,9 @@ function ServicesTab() {
   ];
   const [enabled, setEnabled] = useState<Record<string, boolean> | null>(null);
   const [charges, setCharges] = useState<Record<string, string>>({}); // rupees as strings for the inputs
+  const [idPrefix, setIdPrefix] = useState('operator');
+  const [idPadding, setIdPadding] = useState(3);
+  const [idNext, setIdNext] = useState(1);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -425,9 +437,14 @@ function ServicesTab() {
         const rupees: Record<string, string> = {};
         Object.entries(r.serviceCharges ?? {}).forEach(([k, v]) => { rupees[k] = (Number(v) / 100).toString(); });
         setCharges(rupees);
+        if (r.loginIdFormat) { setIdPrefix(r.loginIdFormat.prefix); setIdPadding(r.loginIdFormat.padding); setIdNext(r.loginIdFormat.next); }
       })
       .catch((e) => setError(normaliseError(e).message));
   }, []);
+
+  // Live preview of the next auto-generated operator login ID.
+  const pad = Math.min(8, Math.max(1, Number(idPadding) || 3));
+  const previewId = (n: number) => `${(idPrefix || 'operator').toLowerCase()}${String(n).padStart(pad, '0')}`;
 
   const save = async () => {
     if (!enabled) return;
@@ -436,8 +453,9 @@ function ServicesTab() {
       // rupees → paise
       const serviceCharges: Record<string, number> = {};
       Object.entries(charges).forEach(([k, v]) => { serviceCharges[k] = Math.max(0, Math.round((Number(v) || 0) * 100)); });
-      await serviceSettingsApi.update({ enabledServices: enabled, serviceCharges });
-      setToast('Services and charges updated.'); setTimeout(() => setToast(null), 4000);
+      const res = await serviceSettingsApi.update({ enabledServices: enabled, serviceCharges, loginIdFormat: { prefix: idPrefix, padding: pad } });
+      if (res.loginIdFormat) { setIdPrefix(res.loginIdFormat.prefix); setIdPadding(res.loginIdFormat.padding); setIdNext(res.loginIdFormat.next); }
+      setToast('Settings updated.'); setTimeout(() => setToast(null), 4000);
     } catch (e) { setError(normaliseError(e).message); } finally { setSaving(false); }
   };
 
@@ -445,41 +463,65 @@ function ServicesTab() {
   if (!enabled) return <FullPageLoader label="Loading services…" />;
 
   return (
-    <Card className="max-w-2xl">
-      <h2 className="mb-1 text-sm font-bold text-slate-700">Services &amp; charges</h2>
-      <p className="mb-4 text-xs text-slate-500">Turn a service on to let operators create that application type, and set the fee (₹) deducted from the operator's wallet on each submission. Set 0 for free. Admins are never charged.</p>
-      {toast && <div className="mb-4"><Alert tone="success">{toast}</Alert></div>}
-      <div className="space-y-2">
-        {SERVICES.map((svc) => (
-          <div key={svc.key} className="flex items-center justify-between gap-4 rounded-lg border border-slate-200 px-4 py-3">
-            <div className="min-w-0">
-              <div className="text-sm font-medium text-slate-800">{svc.label}</div>
-              <div className="text-xs text-slate-500">{svc.desc}</div>
-            </div>
-            <div className="flex shrink-0 items-center gap-3">
-              <div className="flex items-center gap-1">
-                <span className="text-sm text-slate-500">₹</span>
-                <Input
-                  type="number"
-                  min={0}
-                  value={charges[svc.key] ?? '0'}
-                  onChange={(e) => setCharges((p) => ({ ...p, [svc.key]: e.target.value }))}
-                  className="w-24"
+    <div className="max-w-2xl space-y-5">
+      {toast && <Alert tone="success">{toast}</Alert>}
+
+      <Card>
+        <h2 className="mb-1 text-sm font-bold text-slate-700">Services &amp; charges</h2>
+        <p className="mb-4 text-xs text-slate-500">Turn a service on to let operators create that application type, and set the fee (₹) deducted from the operator's wallet on each submission. Set 0 for free. Admins are never charged.</p>
+        <div className="space-y-2">
+          {SERVICES.map((svc) => (
+            <div key={svc.key} className="flex items-center justify-between gap-4 rounded-lg border border-slate-200 px-4 py-3">
+              <div className="min-w-0">
+                <div className="text-sm font-medium text-slate-800">{svc.label}</div>
+                <div className="text-xs text-slate-500">{svc.desc}</div>
+              </div>
+              <div className="flex shrink-0 items-center gap-3">
+                <div className="flex items-center gap-1">
+                  <span className="text-sm text-slate-500">₹</span>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={charges[svc.key] ?? '0'}
+                    onChange={(e) => setCharges((p) => ({ ...p, [svc.key]: e.target.value }))}
+                    className="w-24"
+                  />
+                </div>
+                <input
+                  type="checkbox"
+                  checked={!!enabled[svc.key]}
+                  onChange={(e) => setEnabled((p) => ({ ...(p ?? {}), [svc.key]: e.target.checked }))}
+                  className="h-5 w-5 rounded border-slate-300"
+                  title="Enable this service"
                 />
               </div>
-              <input
-                type="checkbox"
-                checked={!!enabled[svc.key]}
-                onChange={(e) => setEnabled((p) => ({ ...(p ?? {}), [svc.key]: e.target.checked }))}
-                className="h-5 w-5 rounded border-slate-300"
-                title="Enable this service"
-              />
             </div>
+          ))}
+        </div>
+      </Card>
+
+      <Card>
+        <h2 className="mb-1 text-sm font-bold text-slate-700">Operator login ID format</h2>
+        <p className="mb-4 text-xs text-slate-500">Set the format for login IDs. Each new operator is automatically given the next ID in this format (you can still override it manually when creating or editing a user).</p>
+        <div className="flex flex-wrap items-end gap-4">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-600">Prefix</label>
+            <Input value={idPrefix} onChange={(e) => setIdPrefix(e.target.value)} placeholder="operator" className="w-48" />
           </div>
-        ))}
-      </div>
-      <div className="mt-4"><Button onClick={save} loading={saving}>Save</Button></div>
-    </Card>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-600">Number of digits</label>
+            <Input type="number" min={1} max={8} value={idPadding} onChange={(e) => setIdPadding(Number(e.target.value))} className="w-28" />
+          </div>
+          <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2">
+            <div className="text-xs text-slate-500">Next ID will be</div>
+            <div className="font-mono text-sm font-semibold text-brand-700">{previewId(idNext)}</div>
+            <div className="mt-0.5 text-[11px] text-slate-400">then {previewId(idNext + 1)}, {previewId(idNext + 2)}…</div>
+          </div>
+        </div>
+      </Card>
+
+      <div><Button onClick={save} loading={saving}>Save</Button></div>
+    </div>
   );
 }
 

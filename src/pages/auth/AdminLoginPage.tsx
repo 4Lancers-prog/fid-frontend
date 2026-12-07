@@ -39,7 +39,7 @@ export function AdminLoginPage() {
   const onSubmit = async (values: LoginForm) => {
     setFormError(null);
     try {
-      await login(values.email, values.password);
+      await login(values.identifier, values.password);
       const user = useAuthStore.getState().user;
       const isAdmin = user?.role === 'super_admin' || user?.role === 'admin';
       if (isAdmin) {
@@ -74,8 +74,8 @@ export function AdminLoginPage() {
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate>
           <div className="[&_label]:text-slate-200">
-            <FormField label={t('common.email')} htmlFor="admin-email" required error={errors.email?.message}>
-              <Input id="admin-email" type="email" autoComplete="email" hasError={!!errors.email} {...register('email')} />
+            <FormField label="Email or Login ID" htmlFor="admin-identifier" required error={errors.identifier?.message}>
+              <Input id="admin-identifier" type="text" autoComplete="username" hasError={!!errors.identifier} {...register('identifier')} />
             </FormField>
 
             <FormField label={t('common.password')} htmlFor="admin-password" required error={errors.password?.message}>

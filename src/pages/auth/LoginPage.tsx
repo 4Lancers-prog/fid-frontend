@@ -33,7 +33,7 @@ export function LoginPage() {
   const onSubmit = async (values: LoginForm) => {
     setFormError(null);
     try {
-      await login(values.email, values.password);
+      await login(values.identifier, values.password);
       navigate('/dashboard', { replace: true });
     } catch (err) {
       const e = normaliseError(err);
@@ -64,8 +64,8 @@ export function LoginPage() {
         )}
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate>
-          <FormField label={t('common.email')} htmlFor="email" required error={errors.email?.message}>
-            <Input id="email" type="email" autoComplete="email" hasError={!!errors.email} {...register('email')} />
+          <FormField label="Email or Login ID" htmlFor="identifier" required error={errors.identifier?.message}>
+            <Input id="identifier" type="text" autoComplete="username" hasError={!!errors.identifier} {...register('identifier')} />
           </FormField>
 
           <FormField label={t('common.password')} htmlFor="password" required error={errors.password?.message}>

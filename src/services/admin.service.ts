@@ -28,9 +28,9 @@ export const usersApi = {
     (await api.get('/users', { params })).data.data,
   get: async (id: string): Promise<User & { registrationPaymentProof?: string; registrationPaymentAmountRupees?: number }> =>
     (await api.get(`/users/${id}`)).data.data,
-  create: async (input: { name: string; email: string; password: string; role: UserRole }): Promise<User> =>
+  create: async (input: { name: string; email: string; loginId?: string; password: string; role: UserRole }): Promise<User> =>
     (await api.post('/users', input)).data.data,
-  update: async (id: string, patch: Partial<{ name: string; role: UserRole; isActive: boolean }>): Promise<User> =>
+  update: async (id: string, patch: Partial<{ name: string; loginId: string; role: UserRole; isActive: boolean }>): Promise<User> =>
     (await api.patch(`/users/${id}`, patch)).data.data,
   resetPassword: async (id: string, password: string) => (await api.patch(`/users/${id}/password`, { password })).data.data,
   resetLink: async (id: string): Promise<{ token: string; expiresAt: string; user: { id: string; name: string; email: string } }> =>
@@ -53,13 +53,20 @@ export const applicationsApi = {
     (await api.patch(`/applications/${serviceType}/${id}/status`, { status, remarks })).data.data,
 };
 
+export interface LoginIdFormat {
+  prefix: string;
+  padding: number;
+  next: number;
+}
+
 export interface ServiceSettingsData {
   enabledServices: Record<string, boolean>;
   serviceCharges: Record<string, number>; // paise
+  loginIdFormat: LoginIdFormat;
 }
 
 export const serviceSettingsApi = {
   get: async (): Promise<ServiceSettingsData> => (await api.get('/service-settings')).data.data,
-  update: async (payload: { enabledServices?: Record<string, boolean>; serviceCharges?: Record<string, number> }): Promise<ServiceSettingsData> =>
+  update: async (payload: { enabledServices?: Record<string, boolean>; serviceCharges?: Record<string, number>; loginIdFormat?: { prefix?: string; padding?: number } }): Promise<ServiceSettingsData> =>
     (await api.put('/service-settings', payload)).data.data,
 };

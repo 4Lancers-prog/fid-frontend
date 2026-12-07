@@ -5,7 +5,7 @@ import { api, setAccessToken, setSessionExpiredHandler } from '../lib/api';
 interface AuthState {
   user: User | null;
   status: 'idle' | 'loading' | 'authenticated' | 'unauthenticated';
-  login: (email: string, password: string) => Promise<void>;
+  login: (identifier: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   bootstrap: () => Promise<void>;
   hasRole: (...roles: UserRole[]) => boolean;
@@ -15,8 +15,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   status: 'idle',
 
-  login: async (email, password) => {
-    const res = await api.post('/auth/login', { email, password });
+  login: async (identifier, password) => {
+    const res = await api.post('/auth/login', { identifier, password });
     setAccessToken(res.data.data.accessToken);
     set({ user: res.data.data.user, status: 'authenticated' });
   },
