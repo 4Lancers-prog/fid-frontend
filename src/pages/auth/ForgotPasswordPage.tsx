@@ -1,0 +1,70 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { CheckCircle2 } from 'lucide-react';
+import logo from '../../assets/logo';
+import { forgotPassword } from '../../services/auth.service';
+import { normaliseError } from '../../lib/api';
+import { FormField } from '../../components/common/FormField';
+import { Input } from '../../components/common/Input';
+import { Button } from '../../components/common/Button';
+import { Alert } from '../../components/common/Alert';
+import { LanguageSwitcher } from '../../components/common/LanguageSwitcher';
+
+export function ForgotPasswordPage() {
+  const [email, setEmail] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [done, setDone] = useState(false);
+
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Enter a valid email address.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await forgotPassword(email.trim());
+      setDone(true);
+    } catch (err) {
+      setError(normaliseError(err).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="flex min-h-full items-center justify-center bg-gradient-to-br from-brand-50 via-white to-gold-100 p-4">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-lg">
+        <div className="mb-4 flex justify-end"><LanguageSwitcher /></div>
+        <div className="mb-6 flex flex-col items-center text-center">
+          <img src={logo} alt="Digital Karnataka" className="mb-4 h-16 w-auto" />
+          <h1 className="text-xl font-bold text-slate-800">Forgot password</h1>
+          <p className="mt-1 text-sm text-slate-500">Enter your email and the administrator will send you a reset link.</p>
+        </div>
+
+        {done ? (
+          <div className="flex flex-col items-center gap-4 text-center">
+            <CheckCircle2 className="h-12 w-12 text-green-500" />
+            <p className="text-sm text-slate-600">
+              If an account exists for that email, the administrator has been notified and will send you a password reset link shortly.
+            </p>
+            <Link to="/login" className="w-full"><Button className="w-full">Back to sign in</Button></Link>
+          </div>
+        ) : (
+          <form onSubmit={onSubmit} noValidate>
+            {error && <div className="mb-4"><Alert tone="error">{error}</Alert></div>}
+            <FormField label="Email" htmlFor="fp-email" required>
+              <Input id="fp-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            </FormField>
+            <Button type="submit" className="w-full" loading={saving}>Request reset link</Button>
+            <p className="mt-4 text-center text-sm text-slate-500">
+              <Link to="/login" className="font-medium text-brand-600 hover:underline">Back to sign in</Link>
+            </p>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
