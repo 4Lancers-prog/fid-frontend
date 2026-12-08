@@ -91,6 +91,7 @@ export interface ServiceApplication {
   _id?: string;
   status: ApplicationStatus;
   remarks?: string;
+  certificate?: { fileName?: string; mimeType?: string; data?: string; uploadedAt?: string } | null;
   createdAt: string;
   updatedAt: string;
   [key: string]: unknown;

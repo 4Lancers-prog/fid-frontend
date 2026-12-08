@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useT } from '../../i18n';
-import { Camera, Upload, FileText, Trash2, X, Eye, ScanLine, CheckCircle2, QrCode, RefreshCw, Printer } from 'lucide-react';
+import { Camera, FileText, Trash2, X, Eye, QrCode, RefreshCw, Printer, Download } from 'lucide-react';
 import QRCode from 'qrcode';
 import { createUploadSession, getUploadSession, clearSession, type TempDoc } from '../../services/upload.service';
 import {
@@ -185,6 +185,19 @@ export function DocumentScannerPage() {
     }
   };
 
+  // Download a saved document. This only fetches + triggers a download; it never clears the scanner.
+  const download = async (meta: DocumentMeta) => {
+    try {
+      const full = await documentsApi.get(meta.id);
+      const a = document.createElement('a');
+      a.href = full.data;
+      a.download = meta.fileName || 'document';
+      a.click();
+    } catch (e) {
+      setError(normaliseError(e).message);
+    }
+  };
+
   const del = async (id: string) => {
     try {
       await documentsApi.remove(id);
@@ -294,65 +307,14 @@ export function DocumentScannerPage() {
 
       {canUpload && (
         <Card className="mb-6">
-          <input ref={guidedRef} type="file" accept="image/*,application/pdf" capture="environment" className="hidden" onChange={onGuidedFile} />
-          <h2 className="mb-1 flex items-center gap-2 text-sm font-bold text-slate-700">
-            <ScanLine className="h-4 w-4" /> Scan your documents
-          </h2>
-          <p className="mb-4 text-xs text-slate-500">Tap a document, scan it with your phone camera, and it's filed under the correct type automatically — ready to attach to any application.</p>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {REQUIRED_DOCS.map((r) => {
-              const existing = (docs ?? []).find((d) => d.category === r.key);
-              return (
-                <div key={r.key} className={`rounded-xl border p-3 ${existing ? 'border-brand-300 bg-brand-50/50' : 'border-slate-200'}`}>
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="text-sm font-semibold text-slate-800">{r.label}</span>
-                    {existing ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700"><CheckCircle2 className="h-3.5 w-3.5" /> Uploaded</span>
-                    ) : (
-                      <span className="text-xs text-slate-400">Not uploaded</span>
-                    )}
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => startScan(r.key)}
-                      disabled={scanType === r.key}
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-600 disabled:opacity-60"
-                    >
-                      <Camera className="h-3.5 w-3.5" /> {existing ? 'Rescan / Replace' : 'Scan / Upload'}
-                    </button>
-                    {existing && (
-                      <button onClick={() => view(existing)} className="inline-flex items-center justify-center rounded-lg border border-slate-200 px-2.5 py-2 text-slate-500 hover:bg-slate-50" aria-label="View">
-                        <Eye className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-      )}
-
-      {canUpload && (
-        <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Or upload any other document</div>
-      )}
-
-      {canUpload && (
-        <Card className="mb-6">
-          <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onFile} />
-          <input ref={fileRef} type="file" accept="image/jpeg,image/png,application/pdf" className="hidden" onChange={onFile} />
+          <input ref={fileRef} type="file" accept="image/*,application/pdf" className="hidden" onChange={onFile} />
 
           {!selected ? (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <button onClick={() => cameraRef.current?.click()} className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 py-10 text-slate-500 hover:border-brand-400 hover:bg-brand-50/40">
-                <Camera className="h-8 w-8" />
-                <span className="text-sm font-medium">Take photo</span>
-              </button>
-              <button onClick={() => fileRef.current?.click()} className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 py-10 text-slate-500 hover:border-brand-400 hover:bg-brand-50/40">
-                <Upload className="h-8 w-8" />
-                <span className="text-sm font-medium">Upload file</span>
-              </button>
-            </div>
+            <button onClick={() => fileRef.current?.click()} className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 py-12 text-slate-500 hover:border-brand-400 hover:bg-brand-50/40">
+              <Camera className="h-8 w-8" />
+              <span className="text-sm font-medium">Scan / Upload</span>
+              <span className="text-xs text-slate-400">Use your camera or pick a file — it's filed by type after you choose.</span>
+            </button>
           ) : (
             <div>
               <div className="mb-4 flex items-start gap-4">
@@ -411,6 +373,7 @@ export function DocumentScannerPage() {
               </div>
               <div className="flex gap-1">
                 <button onClick={() => view(d)} className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-sky-600" aria-label="View"><Eye className="h-4 w-4" /></button>
+                <button onClick={() => download(d)} className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-brand-600" aria-label="Download"><Download className="h-4 w-4" /></button>
                 {canUpload && <button onClick={() => del(d.id)} className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-red-600" aria-label="Delete"><Trash2 className="h-4 w-4" /></button>}
               </div>
             </Card>

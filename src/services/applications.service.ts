@@ -28,8 +28,13 @@ export function makeModuleApi(basePath: string) {
       const res = await api.patch(`${basePath}/${id}`, input);
       return res.data.data;
     },
-    updateStatus: async (id: string, status: ApplicationStatus, remarks?: string): Promise<ServiceApplication> => {
-      const res = await api.patch(`${basePath}/${id}/status`, { status, remarks });
+    updateStatus: async (
+      id: string,
+      status: ApplicationStatus,
+      remarks?: string,
+      certificate?: { fileName: string; mimeType: string; data: string },
+    ): Promise<ServiceApplication> => {
+      const res = await api.patch(`${basePath}/${id}/status`, { status, remarks, certificate });
       return res.data.data;
     },
   };

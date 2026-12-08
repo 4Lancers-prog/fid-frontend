@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useT } from '../../i18n';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Plus, Pencil, Wallet, ShieldCheck, ScrollText, ClipboardCheck, CheckCircle2, XCircle, ListChecks, KeyRound, Copy, Check, LayoutGrid } from 'lucide-react';
+import { Plus, Pencil, Wallet, ShieldCheck, ScrollText, ClipboardCheck, CheckCircle2, XCircle, ListChecks, KeyRound, Copy, Check, LayoutGrid, Download } from 'lucide-react';
 import { ApplicationTypesTab } from './ApplicationTypesTab';
 import { usersApi, auditApi, serviceSettingsApi, type AuditEntry } from '../../services/admin.service';
 import { createUserSchema } from '../../schemas';
@@ -199,6 +199,27 @@ function UsersTab() {
     setTimeout(() => setToast(null), 4000);
   };
 
+  // Export the currently loaded users to a CSV file.
+  const exportCsv = () => {
+    const rows = data?.items ?? [];
+    if (!rows.length) { showToast('No users to export.'); return; }
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const header = ['Name', 'Email', 'Login ID', 'Role', 'Status', 'Created'];
+    const lines = rows.map((u) =>
+      [u.name, u.email, u.loginId ?? '', roleLabel(u.role), u.isActive ? 'Active' : 'Inactive', u.createdAt ? new Date(u.createdAt).toLocaleString() : '']
+        .map(esc)
+        .join(','),
+    );
+    const csv = [header.map(esc).join(','), ...lines].join('\r\n');
+    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `users-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div>
       {toast && <div className="mb-4"><Alert tone="success">{toast}</Alert></div>}
@@ -211,6 +232,7 @@ function UsersTab() {
             <option value="">All roles</option>
             {ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
           </Select>
+          <Button variant="ghost" onClick={exportCsv}><Download className="h-4 w-4" /> Export</Button>
           <Button onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" /> New User</Button>
         </div>
       </Card>

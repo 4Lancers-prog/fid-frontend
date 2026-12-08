@@ -327,10 +327,18 @@ function DetailModal({
             ))}
           </div>
 
-          {record.remarks ? (
+          {record.certificate && record.certificate.data ? (
             <div>
-              <span className="text-xs font-medium uppercase text-slate-400">Remarks</span>
-              <p className="text-sm text-slate-700">{String(record.remarks)}</p>
+              <p className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-700">
+                <FileText className="h-4 w-4" /> Certificate
+              </p>
+              <a
+                href={record.certificate.data}
+                download={record.certificate.fileName || 'certificate'}
+                className="inline-flex items-center gap-2 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm font-medium text-brand-700 hover:bg-brand-100"
+              >
+                <Download className="h-4 w-4" /> Download certificate{record.certificate.fileName ? ` (${record.certificate.fileName})` : ''}
+              </a>
             </div>
           ) : null}
 
@@ -499,7 +507,7 @@ function CreateModal({
             Cancel
           </Button>
           <Button type="submit" loading={isSubmitting}>
-            Save
+            Pay
           </Button>
         </div>
       </form>
@@ -519,24 +527,36 @@ function StatusModal({
   onUpdated: () => void;
 }) {
   const [status, setStatus] = useState<ApplicationStatus>('new');
-  const [remarks, setRemarks] = useState('');
+  const [cert, setCert] = useState<{ fileName: string; mimeType: string; data: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (target) {
       setStatus(target.status);
-      setRemarks(target.remarks ?? '');
+      setCert(null);
       setError(null);
     }
   }, [target]);
+
+  const onPickCertificate = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) {
+      setError('Certificate file is too large (max 8 MB).');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => setCert({ fileName: file.name, mimeType: file.type || 'application/octet-stream', data: String(reader.result) });
+    reader.readAsDataURL(file);
+  };
 
   const save = async () => {
     if (!target) return;
     setSaving(true);
     setError(null);
     try {
-      await api.updateStatus(target.id, status, remarks || undefined);
+      await api.updateStatus(target.id, status, undefined, cert ?? undefined);
       onUpdated();
     } catch (e) {
       setError(normaliseError(e).message);
@@ -544,6 +564,8 @@ function StatusModal({
       setSaving(false);
     }
   };
+
+  const existingCert = target?.certificate && target.certificate.data ? target.certificate : null;
 
   return (
     <Modal open={!!target} onClose={onClose} title="Update status">
@@ -561,9 +583,22 @@ function StatusModal({
           ))}
         </Select>
       </FormField>
-      <FormField label="Remarks" htmlFor="remarks">
-        <TextArea id="remarks" rows={2} value={remarks} onChange={(e) => setRemarks(e.target.value)} />
+      <FormField label="Upload certificate" htmlFor="certificate" hint="Attach the final certificate (PDF, JPG or PNG, up to 8 MB). The operator can download it from the application.">
+        <input
+          id="certificate"
+          type="file"
+          accept="application/pdf,image/jpeg,image/png,image/jpg"
+          onChange={onPickCertificate}
+          className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand-700 hover:file:bg-brand-100"
+        />
       </FormField>
+      {cert ? (
+        <p className="-mt-2 mb-2 text-xs text-green-600">Selected: {cert.fileName}</p>
+      ) : existingCert ? (
+        <a href={existingCert.data} download={existingCert.fileName || 'certificate'} className="-mt-2 mb-2 inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline">
+          <Download className="h-3 w-3" /> A certificate is already uploaded — download
+        </a>
+      ) : null}
       <div className="mt-2 flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onClose}>
           Cancel

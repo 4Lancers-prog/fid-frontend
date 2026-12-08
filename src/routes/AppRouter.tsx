@@ -10,7 +10,6 @@ import { ForgotPasswordPage } from '../pages/auth/ForgotPasswordPage';
 import { MobileUploadPage } from '../pages/upload/MobileUploadPage';
 import { DashboardPage } from '../pages/dashboard/DashboardPage';
 import { FidCardMakerPage } from '../pages/fid/FidCardMakerPage';
-import { FarmersPage } from '../pages/farmers/FarmersPage';
 import { WalletPage } from '../pages/placeholder/WalletPage';
 import { VehiclePage } from '../pages/vehicle/VehiclePage';
 import { TrailerPage } from '../pages/trailer/TrailerPage';
@@ -45,7 +44,6 @@ export function AppRouter() {
       >
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/fid" element={<ProtectedRoute roles={['admin', 'operator']}><FidCardMakerPage /></ProtectedRoute>} />
-        <Route path="/farmers" element={<FarmersPage />} />
         <Route path="/wallet" element={<WalletPage />} />
         <Route path="/lookup" element={<ProtectedRoute roles={['admin', 'operator']}><LookupPage /></ProtectedRoute>} />
         <Route path="/vehicle-insurance" element={<ProtectedRoute roles={['admin', 'operator']}><VehiclePage /></ProtectedRoute>} />

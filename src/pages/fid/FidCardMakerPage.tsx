@@ -40,6 +40,7 @@ export function FidCardMakerPage() {
   const fileRef = useRef<HTMLInputElement>(null);
   const printingRef = useRef(false);
   const [masked, setMasked] = useState(false);
+  const [capturing, setCapturing] = useState(false); // forces cards to full size during download capture
 
   // Fetch a saved farmer (from the Farmers module, kept 24h) to auto-fill the card.
   const [farmerQuery, setFarmerQuery] = useState('');
@@ -135,7 +136,8 @@ export function FidCardMakerPage() {
       await chargePrint(card.fid.trim());
       printingRef.current = true;
       setMasked(false);
-      await new Promise((r) => setTimeout(r, 350)); // let the un-blur render
+      setCapturing(true); // render cards at full CR80 size for a crisp capture (esp. on mobile)
+      await new Promise((r) => setTimeout(r, 400)); // let the un-blur + full-size render apply
 
       const container = document.getElementById('fid-print-container');
       const cards = container ? Array.from(container.querySelectorAll<HTMLElement>('.fid-card-print')) : [];
@@ -184,6 +186,7 @@ export function FidCardMakerPage() {
       setNotice({ tone: 'error', msg: normaliseError(e).message });
     } finally {
       setGenerating(false);
+      setCapturing(false);
     }
   };
 
@@ -284,13 +287,11 @@ export function FidCardMakerPage() {
             </div>
           )}
           <div id="fid-print-container" className="flex flex-wrap items-start justify-center gap-5" style={{ filter: masked ? 'blur(14px)' : 'none' }}>
-            <div className="flex flex-col items-center gap-1">
-              <span className="side-label text-xs font-bold text-slate-500">ಮುಂಭಾಗ / FRONT</span>
-              <FidFront card={card} />
+            <div className="flex w-full max-w-[323px] flex-col items-center gap-1">
+              <CardScaler capturing={capturing}><FidFront card={card} /></CardScaler>
             </div>
-            <div className="flex flex-col items-center gap-1">
-              <span className="side-label text-xs font-bold text-slate-500">ಹಿಂಭಾಗ / BACK</span>
-              <FidBack card={card} />
+            <div className="flex w-full max-w-[323px] flex-col items-center gap-1">
+              <CardScaler capturing={capturing}><FidBack card={card} /></CardScaler>
             </div>
           </div>
           <p className="text-center text-xs text-slate-500">Live preview · CR80 85.6 × 53.98 mm</p>
@@ -317,6 +318,34 @@ function OverlayVal({ box, value, size }: { box: { top: number; left: number; wi
   );
 }
 
+// CR80 card size in CSS px (96dpi: 1mm = 96/25.4 px). The card itself is always
+// rendered at full size (so the 300-DPI download stays crisp); on narrow screens we
+// only scale it down visually to fit. During capture `capturing` forces full scale.
+const CARD_W_PX = (85.6 * 96) / 25.4; // ≈ 323.6
+const CARD_H_PX = (53.98 * 96) / 25.4; // ≈ 204.0
+
+function CardScaler({ capturing, children }: { capturing: boolean; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const update = () => setScale(Math.min(1, el.clientWidth / CARD_W_PX));
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const s = capturing ? 1 : scale;
+  return (
+    <div ref={ref} style={{ width: '100%', maxWidth: `${CARD_W_PX}px`, height: `${CARD_H_PX * s}px` }}>
+      <div style={{ width: `${CARD_W_PX}px`, height: `${CARD_H_PX}px`, transform: `scale(${s})`, transformOrigin: 'top left' }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 function FidFront({ card }: { card: CardState }) {
   return (
     <div className="fid-card-print" style={CARD} onContextMenu={(e) => e.preventDefault()}>
@@ -336,12 +365,12 @@ function FidBack({ card }: { card: CardState }) {
   return (
     <div className="fid-card-print" style={CARD} onContextMenu={(e) => e.preventDefault()}>
       <img src={fidTemplateBack} alt="" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'fill', pointerEvents: 'none' }} />
-      <OverlayVal box={{ top: 38, left: 11, width: 86, height: 8 }} value={card.fatherName} size={7} />
-      <OverlayVal box={{ top: 51, left: 11, width: 34, height: 8 }} value={card.village} size={6.8} />
-      <OverlayVal box={{ top: 51, left: 57, width: 40, height: 8 }} value={card.taluk} size={6.8} />
-      <OverlayVal box={{ top: 64, left: 11, width: 34, height: 8 }} value={card.district} size={6.8} />
-      <OverlayVal box={{ top: 64, left: 57, width: 40, height: 8 }} value={card.mobile} size={6.8} />
-      <OverlayVal box={{ top: 77, left: 11, width: 86, height: 8 }} value={card.address} size={6.3} />
+      <OverlayVal box={{ top: 39, left: 11, width: 86, height: 8 }} value={card.fatherName} size={7} />
+      <OverlayVal box={{ top: 52, left: 11, width: 34, height: 8 }} value={card.village} size={6.8} />
+      <OverlayVal box={{ top: 52, left: 57, width: 40, height: 8 }} value={card.taluk} size={6.8} />
+      <OverlayVal box={{ top: 65, left: 11, width: 34, height: 8 }} value={card.district} size={6.8} />
+      <OverlayVal box={{ top: 65, left: 57, width: 40, height: 8 }} value={card.mobile} size={6.8} />
+      <OverlayVal box={{ top: 78, left: 11, width: 86, height: 8 }} value={card.address} size={6.3} />
     </div>
   );
 }
