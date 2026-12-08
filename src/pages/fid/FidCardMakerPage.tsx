@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import html2canvas from 'html2canvas';
 import { useT } from '../../i18n';
-import { RefreshCw, Upload, ShieldAlert, Download, Wheat, Users, Home, Landmark, MapPin, Smartphone, Map as MapIcon } from 'lucide-react';
+import { RefreshCw, Upload, ShieldAlert, Download } from 'lucide-react';
+import fidTemplateFront from '../../assets/fid-template-front.png';
+import fidTemplateBack from '../../assets/fid-template-back.png';
 import { chargePrint, getFidFee } from '../../services/fid.service';
 import { listFarmers } from '../../services/farmer.service';
 import type { Farmer } from '../../types';
@@ -27,24 +29,11 @@ interface CardState {
   photo?: string;
 }
 
-const defaultCard: CardState = {
-  name: 'ಸಿದ್ದಮಪ್ಪ ಹಾಲಿಕಟ್ಟಿ',
-  fatherName: 'ಕಲ್ಲಪ್ಪ',
-  gender: 'ಪುರುಷ / Male',
-  dob: '1963-01-01',
-  fid: 'FID0903000034025',
-  mobile: '9731539471',
-  village: 'ಸುಳ್ಳ',
-  taluk: 'ಹುಬ್ಬಳ್ಳಿ',
-  district: 'ಧಾರವಾಡ',
-  address: 'ಸುಳ್ಳ',
-};
-
 const blankCard: CardState = { name: '', fatherName: '', gender: '', dob: '', fid: '', mobile: '', village: '', taluk: '', district: '', address: '', photo: undefined };
 
 export function FidCardMakerPage() {
   const t = useT();
-  const [card, setCard] = useState<CardState>(defaultCard);
+  const [card, setCard] = useState<CardState>(blankCard);
   const [fee, setFee] = useState<number | null>(null);
   const [notice, setNotice] = useState<{ tone: 'success' | 'error' | 'info'; msg: string } | null>(null);
   const [generating, setGenerating] = useState(false);
@@ -256,8 +245,8 @@ export function FidCardMakerPage() {
           <div className="grid gap-x-4 sm:grid-cols-2">
             <FormField label="ರೈತರ ಹೆಸರು / Farmer Name" htmlFor="c-name"><Input id="c-name" value={card.name} onChange={set('name')} /></FormField>
             <FormField label="FID ಸಂಖ್ಯೆ / FID Number" htmlFor="c-fid"><Input id="c-fid" value={card.fid} onChange={set('fid')} /></FormField>
-            <FormField label="ಲಿಂಗ / Gender" htmlFor="c-gender"><Input id="c-gender" value={card.gender} onChange={set('gender')} placeholder="ಪುರುಷ / Male" /></FormField>
-            <FormField label="ಜನ್ಮ ದಿನಾಂಕ / Date of Birth" htmlFor="c-dob"><Input id="c-dob" value={card.dob} onChange={set('dob')} placeholder="YYYY-MM-DD" /></FormField>
+            <FormField label="ಲಿಂಗ / Gender" htmlFor="c-gender"><Input id="c-gender" value={card.gender} onChange={set('gender')} /></FormField>
+            <FormField label="ಜನ್ಮ ದಿನಾಂಕ / Date of Birth" htmlFor="c-dob"><Input id="c-dob" value={card.dob} onChange={set('dob')} /></FormField>
             <FormField label="ತಂದೆ/ಗಂಡನ ಹೆಸರು / Father / Husband" htmlFor="c-father"><Input id="c-father" value={card.fatherName} onChange={set('fatherName')} /></FormField>
             <FormField label="ಮೊಬೈಲ್ / Mobile" htmlFor="c-mob"><Input id="c-mob" value={card.mobile} onChange={set('mobile')} /></FormField>
             <FormField label="ಗ್ರಾಮ / Village" htmlFor="c-vil"><Input id="c-vil" value={card.village} onChange={set('village')} /></FormField>
@@ -274,7 +263,7 @@ export function FidCardMakerPage() {
           </FormField>
 
           <div className="mt-4 flex flex-wrap gap-3">
-            <Button variant="ghost" onClick={() => setCard({ ...defaultCard })}><RefreshCw className="h-4 w-4" /> Reset preview</Button>
+            <Button variant="ghost" onClick={() => setCard({ ...blankCard })}><RefreshCw className="h-4 w-4" /> Reset preview</Button>
             <Button onClick={() => handleDownload('jpeg')} loading={generating}>
               <Download className="h-4 w-4" /> Download 4×6 JPG {fee !== null ? `(₹${fee.toFixed(2)})` : ''}
             </Button>
@@ -311,129 +300,48 @@ export function FidCardMakerPage() {
   );
 }
 
-const show = (v?: string) => (v && v.trim() ? v : '—');
+const show = (v?: string) => (v && v.trim() ? v : '');
 
-const cardBase: React.CSSProperties = {
-  width: '85.6mm', height: '53.98mm', borderRadius: '3mm', overflow: 'hidden', position: 'relative',
-  flexShrink: 0, border: '0.5mm solid #3a9b4a', boxShadow: '0 5px 18px #0f513222',
-  background: '#ffffff', color: '#12321a', display: 'flex', flexDirection: 'column',
+
+const CARD: React.CSSProperties = {
+  width: '85.6mm', height: '53.98mm', borderRadius: '3mm', overflow: 'hidden',
+  position: 'relative', flexShrink: 0, boxShadow: '0 5px 18px #0f513222', background: '#fff',
 };
 
-
-function CardHeader({ title }: { title: string }) {
+// A value overlaid on the template image, positioned (in %) over its printed bar.
+function OverlayVal({ box, value, size }: { box: { top: number; left: number; width: number; height: number }; value: string; size: number }) {
   return (
-    <div style={{ position: 'relative', height: '10.5mm', overflow: 'hidden', flexShrink: 0 }}>
-      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(100deg,#14532d 0%,#1a6b33 48%,#2bb24a 100%)' }} />
-      <div style={{ position: 'absolute', top: 0, right: 0, bottom: 0, width: '55%', background: 'radial-gradient(120% 160% at 100% 0%, rgba(90,210,110,.55), rgba(90,210,110,0) 60%)' }} />
-      <div style={{ position: 'absolute', inset: 0, padding: '1mm 3mm', display: 'flex', flexDirection: 'column', justifyContent: 'center', zIndex: 2 }}>
-        <div style={{ color: '#fff', fontWeight: 800, fontSize: '9.5pt', lineHeight: 1 }}>{title}</div>
-        <div style={{ color: '#eafff0', fontSize: '4.6pt', letterSpacing: '0.3px', marginTop: '0.6mm', fontWeight: 600 }}>FARMER ID CARD</div>
-      </div>
-      <Wheat style={{ position: 'absolute', top: '1.5mm', right: '2.5mm', width: '6.5mm', height: '6.5mm', color: '#f2c200', zIndex: 2 }} strokeWidth={1.8} />
-      <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '0.9mm', background: 'linear-gradient(90deg,#f2c200,#f8d53b)' }} />
+    <div style={{ position: 'absolute', top: `${box.top}%`, left: `${box.left}%`, width: `${box.width}%`, height: `${box.height}%`, display: 'flex', alignItems: 'center', paddingLeft: '1.6mm', paddingRight: '1mm', zIndex: 2 }}>
+      <span style={{ fontSize: `${size}pt`, fontWeight: 800, color: '#12321a', lineHeight: 1.3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', width: '100%' }}>{show(value)}</span>
     </div>
-  );
-}
-
-function SideLabel({ text }: { text: string }) {
-  return <span style={{ display: 'inline-block', border: '0.4mm solid #3a9b4a', color: '#15692f', fontWeight: 700, fontSize: '5pt', borderRadius: '999px', padding: '0.5mm 2.2mm', background: '#fff' }}>{text}</span>;
-}
-
-function Field({ label, value, small }: { label: string; value: string; small?: boolean }) {
-  return (
-    <div style={{ marginBottom: '0.9mm', minWidth: 0 }}>
-      <div style={{ fontSize: '4.3pt', color: '#1a7a33', fontWeight: 700, marginBottom: '0.2mm' }}>{label}</div>
-      <div style={{ background: '#e9f7ea', borderRadius: '1mm', padding: '0.6mm 1.4mm', fontSize: small ? '6pt' : '7.2pt', fontWeight: 800, color: '#12321a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{show(value)}</div>
-    </div>
-  );
-}
-
-function Chip({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
-  return (
-    <div style={{ display: 'flex', gap: '1.5mm', alignItems: 'flex-start', flex: 1, minWidth: 0 }}>
-      <div style={{ width: '5mm', height: '5mm', borderRadius: '1.2mm', background: '#e9f7ea', display: 'grid', placeItems: 'center', flexShrink: 0, color: '#1a7a33' }}>{icon}</div>
-      <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: '4.2pt', color: '#1a7a33', fontWeight: 700, lineHeight: 1.1 }}>{label}</div>
-        <div style={{ fontSize: '6.4pt', fontWeight: 800, color: '#12321a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{show(value)}</div>
-      </div>
-    </div>
-  );
-}
-
-// A fixed-height bottom band: the farm scene fills it, with the footer caption over it.
-function SceneBand({ label, tractor }: { label: string; tractor?: boolean }) {
-  return (
-    <div style={{ position: 'relative', height: '8.5mm', flexShrink: 0, overflow: 'hidden' }}>
-      <FarmScene tractor={tractor} />
-      <div style={{ position: 'absolute', bottom: '0.8mm', left: '3mm', fontSize: '4.3pt', color: '#15692f', fontWeight: 700, zIndex: 2 }}>{label}</div>
-    </div>
-  );
-}
-
-function FarmScene({ tractor }: { tractor?: boolean }) {
-  return (
-    <svg viewBox="0 0 540 62" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 0 }}>
-      <rect width="540" height="62" fill="#eefbf1" />
-      <path d="M0,20 Q270,4 540,20 L540,62 L0,62Z" fill="#cdeccf" />
-      <path d="M0,34 Q270,20 540,34 L540,62 L0,62Z" fill="#a6dcad" />
-      <g stroke="#7ec98a" strokeWidth="1.2">
-        <path d="M270,30 L120,62" /><path d="M270,30 L200,62" /><path d="M270,30 L340,62" /><path d="M270,30 L420,62" /><path d="M270,30 L60,62" /><path d="M270,30 L480,62" />
-      </g>
-      <g transform="translate(455,26)"><rect x="0" y="8" width="22" height="16" fill="#f4f1e8" /><path d="M-3,8 11,-2 25,8Z" fill="#cf6a3a" /><rect x="7" y="14" width="7" height="10" fill="#9c6b3a" /></g>
-      <g transform="translate(500,18)"><rect x="4" y="12" width="3" height="10" fill="#8a5a33" /><circle cx="5.5" cy="9" r="8" fill="#4fae5c" /></g>
-      {tractor && <g transform="translate(300,30)"><rect x="6" y="2" width="16" height="8" rx="1.5" fill="#2e8b40" /><rect x="2" y="6" width="8" height="6" fill="#2e8b40" /><circle cx="7" cy="16" r="6" fill="#333" /><circle cx="7" cy="16" r="2.5" fill="#888" /><circle cx="21" cy="17" r="4" fill="#333" /><circle cx="21" cy="17" r="1.6" fill="#888" /></g>}
-    </svg>
   );
 }
 
 function FidFront({ card }: { card: CardState }) {
   return (
-    <div className="fid-card-print" style={cardBase}>
-      <CardHeader title="ರೈತರ ಗುರುತಿನ ಚೀಟಿ" />
-      <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', padding: '1mm 3mm 0.5mm', position: 'relative', zIndex: 2 }}>
-        <SideLabel text="FRONT SIDE / ಮುಂಭಾಗ" />
-        <div style={{ display: 'flex', gap: '2.5mm', marginTop: '1mm' }}>
-          {card.photo ? (
-            <img src={card.photo} alt="" draggable={false} onContextMenu={(e) => e.preventDefault()} style={{ pointerEvents: 'none', width: '19mm', height: '23mm', objectFit: 'cover', border: '0.4mm solid #3a9b4a', borderRadius: '1.5mm', flexShrink: 0 }} />
-          ) : (
-            <div style={{ width: '19mm', height: '23mm', border: '0.4mm solid #3a9b4a', borderRadius: '1.5mm', background: 'linear-gradient(#f0a848,#e08a2a)', display: 'grid', placeItems: 'center', fontSize: '5pt', color: '#fff', flexShrink: 0 }}>PHOTO</div>
-          )}
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <Field label="ರೈತರ ಹೆಸರು / FARMER NAME" value={card.name} />
-            <Field label="FID ಸಂಖ್ಯೆ / FID NUMBER" value={card.fid} small />
-            <div style={{ display: 'flex', gap: '2mm' }}>
-              <div style={{ flex: 1, minWidth: 0 }}><Field label="ಲಿಂಗ / GENDER" value={card.gender} small /></div>
-              <div style={{ flex: 1, minWidth: 0 }}><Field label="ಜನ್ಮ ದಿನಾಂಕ / DATE OF BIRTH" value={card.dob} small /></div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <SceneBand label="ಡಿಜಿಟಲ್ ಕರ್ನಾಟಕ · DIGITAL KARNATAKA" tractor />
+    <div className="fid-card-print" style={CARD} onContextMenu={(e) => e.preventDefault()}>
+      <img src={fidTemplateFront} alt="" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'fill', pointerEvents: 'none' }} />
+      {card.photo && (
+        <img src={card.photo} alt="" draggable={false} style={{ position: 'absolute', top: '30%', left: '3%', width: '24%', height: '52%', objectFit: 'cover', borderRadius: '1.5mm', zIndex: 2, pointerEvents: 'none' }} />
+      )}
+      <OverlayVal box={{ top: 36, left: 29, width: 68, height: 8 }} value={card.name} size={8} />
+      <OverlayVal box={{ top: 52, left: 29, width: 68, height: 8 }} value={card.fid} size={7.5} />
+      <OverlayVal box={{ top: 69, left: 29, width: 23, height: 8 }} value={card.gender} size={6.8} />
+      <OverlayVal box={{ top: 69, left: 60, width: 37, height: 8 }} value={card.dob} size={6.8} />
     </div>
   );
 }
 
 function FidBack({ card }: { card: CardState }) {
-  const ic: React.CSSProperties = { width: '3mm', height: '3mm' };
   return (
-    <div className="fid-card-print" style={cardBase}>
-      <CardHeader title="ರೈತರ ವಿವರಗಳು" />
-      <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', padding: '1mm 3mm 0.5mm', position: 'relative', zIndex: 2 }}>
-        <SideLabel text="BACK SIDE / ಹಿಂಭಾಗ" />
-        <div style={{ marginTop: '1mm', display: 'flex', flexDirection: 'column', gap: '1.1mm' }}>
-          <Chip icon={<Users style={ic} strokeWidth={2} />} label="ತಂದೆ / ಗಂಡನ ಹೆಸರು / FATHER" value={card.fatherName} />
-          <div style={{ display: 'flex', gap: '2mm' }}>
-            <Chip icon={<Home style={ic} strokeWidth={2} />} label="ಗ್ರಾಮ / VILLAGE" value={card.village} />
-            <Chip icon={<Landmark style={ic} strokeWidth={2} />} label="ತಾಲೂಕು / TALUK" value={card.taluk} />
-          </div>
-          <div style={{ display: 'flex', gap: '2mm' }}>
-            <Chip icon={<MapPin style={ic} strokeWidth={2} />} label="ಜಿಲ್ಲೆ / DISTRICT" value={card.district} />
-            <Chip icon={<Smartphone style={ic} strokeWidth={2} />} label="ಮೊಬೈಲ್ / MOBILE" value={card.mobile} />
-          </div>
-          <Chip icon={<MapIcon style={ic} strokeWidth={2} />} label="ವಿಳಾಸ / ADDRESS" value={card.address} />
-        </div>
-      </div>
-      <SceneBand label="" />
+    <div className="fid-card-print" style={CARD} onContextMenu={(e) => e.preventDefault()}>
+      <img src={fidTemplateBack} alt="" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'fill', pointerEvents: 'none' }} />
+      <OverlayVal box={{ top: 38, left: 11, width: 86, height: 8 }} value={card.fatherName} size={7} />
+      <OverlayVal box={{ top: 51, left: 11, width: 34, height: 8 }} value={card.village} size={6.8} />
+      <OverlayVal box={{ top: 51, left: 57, width: 40, height: 8 }} value={card.taluk} size={6.8} />
+      <OverlayVal box={{ top: 64, left: 11, width: 34, height: 8 }} value={card.district} size={6.8} />
+      <OverlayVal box={{ top: 64, left: 57, width: 40, height: 8 }} value={card.mobile} size={6.8} />
+      <OverlayVal box={{ top: 77, left: 11, width: 86, height: 8 }} value={card.address} size={6.3} />
     </div>
   );
 }
