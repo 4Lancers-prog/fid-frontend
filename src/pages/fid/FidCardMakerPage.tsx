@@ -271,7 +271,7 @@ export function FidCardMakerPage() {
               <CardScaler capturing={capturing}><FidBack card={card} /></CardScaler>
             </div>
           </div>
-          <p className="text-center text-xs text-slate-500">Live preview · card build v9-dec</p>
+          <p className="text-center text-xs text-slate-500">Live preview · card build v10-pan</p>
         </div>
       </div>
     </div>

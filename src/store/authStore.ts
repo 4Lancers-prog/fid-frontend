@@ -33,6 +33,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   /** On app load, try to restore a session using the httpOnly refresh cookie. */
   bootstrap: async () => {
+    // Run only once per page load (React StrictMode calls effects twice in dev; two parallel
+    // refresh calls can invalidate each other if the backend rotates refresh tokens).
+    if (get().status !== 'idle') return;
     set({ status: 'loading' });
     try {
       const refresh = await api.post('/auth/refresh');
