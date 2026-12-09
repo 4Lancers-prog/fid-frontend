@@ -128,6 +128,19 @@ export function DocumentScannerPage() {
     }, 600);
   };
 
+  // Download the uploaded documents to this device. Does NOT clear the scanner.
+  const downloadTemp = () => {
+    if (tempDocs.length === 0) return;
+    tempDocs.forEach((d, i) => {
+      const a = document.createElement('a');
+      a.href = d.data;
+      a.download = d.fileName || `${d.category || 'document'}-${i + 1}`;
+      a.click();
+    });
+    setToast('Documents downloaded.');
+    setTimeout(() => setToast(null), 3000);
+  };
+
   const clearTemp = async () => {
     if (!sessionToken) return;
     try {
@@ -274,6 +287,9 @@ export function DocumentScannerPage() {
                   <div className="mb-2 flex items-center justify-between">
                     <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">{tempDocs.length} uploaded</span>
                     <div className="flex gap-2">
+                      <button onClick={downloadTemp} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700">
+                        <Download className="h-3.5 w-3.5" /> Download
+                      </button>
                       <button onClick={printTemp} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-600">
                         <Printer className="h-3.5 w-3.5" /> Print all
                       </button>

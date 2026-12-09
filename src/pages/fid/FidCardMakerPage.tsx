@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import html2canvas from 'html2canvas';
 import { useT } from '../../i18n';
 import { RefreshCw, Upload, ShieldAlert, Download } from 'lucide-react';
-import fidTemplateFront from '../../assets/fid-template-front.png';
-import fidTemplateBack from '../../assets/fid-template-back.png';
+import fidCardFront from '../../assets/fid-card-front.png';
+import fidCardBack from '../../assets/fid-card-back.png';
 import { chargePrint, getFidFee } from '../../services/fid.service';
 import { listFarmers } from '../../services/farmer.service';
 import type { Farmer } from '../../types';
@@ -153,7 +153,7 @@ export function FidCardMakerPage() {
       const DPI = 300;
       const W = 4 * DPI, H = 6 * DPI;            // 1200 x 1800
       const cw = Math.round((85.6 / 25.4) * DPI); // ~1011
-      const ch = Math.round((53.98 / 25.4) * DPI); // ~637
+      const ch = Math.round((44.7 / 25.4) * DPI); // template aspect
       const canvas = document.createElement('canvas');
       canvas.width = W; canvas.height = H;
       const ctx = canvas.getContext('2d')!;
@@ -165,13 +165,6 @@ export function FidCardMakerPage() {
       const topY = Math.round((H - (ch * 2 + gap)) / 2);
       ctx.drawImage(frontCanvas, x, topY, cw, ch);
       ctx.drawImage(backCanvas, x, topY + ch + gap, cw, ch);
-
-      // Faint cut guides so the shop/operator knows where to trim.
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.setLineDash([8, 6]);
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x - 1, topY - 1, cw + 2, ch + 2);
-      ctx.strokeRect(x - 1, topY + ch + gap - 1, cw + 2, ch + 2);
 
       const mime = format === 'png' ? 'image/png' : 'image/jpeg';
       const url = canvas.toDataURL(mime, 0.95);
@@ -202,12 +195,6 @@ export function FidCardMakerPage() {
         </p>
       </div>
 
-      <div className="mb-4">
-        <Alert tone="warning">
-          <strong>Please note:</strong> this is a private information card, not an official government-issued identity card.
-          No government emblem is used. CR80 / PAN card size — 85.6 × 53.98 mm.
-        </Alert>
-      </div>
 
       {notice && <div className="mb-4"><Alert tone={notice.tone}>{notice.msg}</Alert></div>}
 
@@ -294,7 +281,7 @@ export function FidCardMakerPage() {
               <CardScaler capturing={capturing}><FidBack card={card} /></CardScaler>
             </div>
           </div>
-          <p className="text-center text-xs text-slate-500">Live preview · CR80 85.6 × 53.98 mm</p>
+          <p className="text-center text-xs text-slate-500">Live preview</p>
         </div>
       </div>
     </div>
@@ -305,24 +292,15 @@ const show = (v?: string) => (v && v.trim() ? v : '');
 
 
 const CARD: React.CSSProperties = {
-  width: '85.6mm', height: '53.98mm', borderRadius: '3mm', overflow: 'hidden',
+  width: '85.6mm', height: '44.7mm', borderRadius: '3mm', overflow: 'hidden',
   position: 'relative', flexShrink: 0, boxShadow: '0 5px 18px #0f513222', background: '#fff',
 };
-
-// A value overlaid on the template image, positioned (in %) over its printed bar.
-function OverlayVal({ box, value, size }: { box: { top: number; left: number; width: number; height: number }; value: string; size: number }) {
-  return (
-    <div style={{ position: 'absolute', top: `${box.top}%`, left: `${box.left}%`, width: `${box.width}%`, height: `${box.height}%`, display: 'flex', alignItems: 'center', paddingLeft: '1.6mm', paddingRight: '1mm', zIndex: 2 }}>
-      <span style={{ fontSize: `${size}pt`, fontWeight: 800, color: '#12321a', lineHeight: 1.3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', width: '100%' }}>{show(value)}</span>
-    </div>
-  );
-}
 
 // CR80 card size in CSS px (96dpi: 1mm = 96/25.4 px). The card itself is always
 // rendered at full size (so the 300-DPI download stays crisp); on narrow screens we
 // only scale it down visually to fit. During capture `capturing` forces full scale.
 const CARD_W_PX = (85.6 * 96) / 25.4; // ≈ 323.6
-const CARD_H_PX = (53.98 * 96) / 25.4; // ≈ 204.0
+const CARD_H_PX = (44.7 * 96) / 25.4; // ≈ 168.9 (matches template aspect)
 
 function CardScaler({ capturing, children }: { capturing: boolean; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -338,7 +316,18 @@ function CardScaler({ capturing, children }: { capturing: boolean; children: Rea
   }, []);
   const s = capturing ? 1 : scale;
   return (
-    <div ref={ref} style={{ width: '100%', maxWidth: `${CARD_W_PX}px`, height: `${CARD_H_PX * s}px` }}>
+    <div
+      ref={ref}
+      style={{
+        width: '100%',
+        maxWidth: `${CARD_W_PX}px`,
+        height: `${CARD_H_PX * s}px`,
+        // The scaled card keeps its full 323px layout width (CSS transform only scales visually),
+        // so clip the leftover to stop it forcing a horizontal page scroll. During capture we leave
+        // it visible so html2canvas gets the full-size card.
+        overflow: capturing ? 'visible' : 'hidden',
+      }}
+    >
       <div style={{ width: `${CARD_W_PX}px`, height: `${CARD_H_PX}px`, transform: `scale(${s})`, transformOrigin: 'top left' }}>
         {children}
       </div>
@@ -346,17 +335,48 @@ function CardScaler({ capturing, children }: { capturing: boolean; children: Rea
   );
 }
 
+// ---- Card = the exact template image as background, with the farmer's data overlaid
+// into each pre-printed green bar at its measured position (percent of the card). ----
+const VAL_COLOR = '#176b17';
+
+// A value placed inside one of the template's green bars. Box coords are percentages of
+// the card, measured from the template. The value auto-shrinks to fit its bar so any-length
+// data shows in full (never clipped). `multiline` lets the address wrap to two lines.
+function Val({ box, value, size, multiline = false }: { box: { t: number; l: number; w: number; h: number }; value: string; size: number; multiline?: boolean }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const spanRef = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const c = boxRef.current, s = spanRef.current;
+    if (!c || !s) return;
+    let fs = size;
+    s.style.fontSize = fs + 'pt';
+    const fits = () => multiline
+      ? c.scrollHeight <= c.clientHeight + 0.5
+      : c.scrollWidth <= c.clientWidth + 0.5;
+    let guard = 0;
+    while (!fits() && fs > 4 && guard < 80) { fs -= 0.25; s.style.fontSize = fs + 'pt'; guard++; }
+  }, [value, size, multiline]);
+  const cy = box.t + box.h / 2;
+  const H = multiline ? box.h + 1.5 : 11; // single-line gets a tall window for Kannada glyphs
+  const top = multiline ? box.t - 0.5 : cy - H / 2;
+  return (
+    <div ref={boxRef} style={{ position: 'absolute', top: `${top}%`, left: `${box.l}%`, width: `${box.w}%`, height: `${H}%`, display: 'flex', alignItems: 'center', paddingLeft: '1.4mm', paddingRight: '1mm', overflow: 'hidden', zIndex: 2 }}>
+      <span ref={spanRef} style={{ fontSize: `${size}pt`, fontWeight: 800, color: VAL_COLOR, lineHeight: 1.18, whiteSpace: multiline ? 'normal' : 'nowrap' }}>{show(value)}</span>
+    </div>
+  );
+}
+
 function FidFront({ card }: { card: CardState }) {
   return (
     <div className="fid-card-print" style={CARD} onContextMenu={(e) => e.preventDefault()}>
-      <img src={fidTemplateFront} alt="" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'fill', pointerEvents: 'none' }} />
+      <img src={fidCardFront} alt="" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'fill', pointerEvents: 'none' }} />
       {card.photo && (
-        <img src={card.photo} alt="" draggable={false} style={{ position: 'absolute', top: '30%', left: '3%', width: '24%', height: '52%', objectFit: 'cover', borderRadius: '1.5mm', zIndex: 2, pointerEvents: 'none' }} />
+        <img src={card.photo} alt="" draggable={false} style={{ position: 'absolute', top: '32%', left: '3.6%', width: '23.1%', height: '49%', objectFit: 'cover', borderRadius: '1.5mm', zIndex: 2, pointerEvents: 'none' }} />
       )}
-      <OverlayVal box={{ top: 36, left: 29, width: 68, height: 8 }} value={card.name} size={8} />
-      <OverlayVal box={{ top: 52, left: 29, width: 68, height: 8 }} value={card.fid} size={7.5} />
-      <OverlayVal box={{ top: 69, left: 29, width: 23, height: 8 }} value={card.gender} size={6.8} />
-      <OverlayVal box={{ top: 69, left: 60, width: 37, height: 8 }} value={card.dob} size={6.8} />
+      <Val box={{ t: 35.8, l: 29.7, w: 65.6, h: 6.8 }} value={card.name} size={8} />
+      <Val box={{ t: 51.8, l: 29.7, w: 65.6, h: 7.1 }} value={card.fid} size={8} />
+      <Val box={{ t: 68.5, l: 29.7, w: 23.5, h: 6.8 }} value={card.gender} size={7} />
+      <Val box={{ t: 68.5, l: 61.2, w: 34.1, h: 6.8 }} value={card.dob} size={7.5} />
     </div>
   );
 }
@@ -364,13 +384,13 @@ function FidFront({ card }: { card: CardState }) {
 function FidBack({ card }: { card: CardState }) {
   return (
     <div className="fid-card-print" style={CARD} onContextMenu={(e) => e.preventDefault()}>
-      <img src={fidTemplateBack} alt="" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'fill', pointerEvents: 'none' }} />
-      <OverlayVal box={{ top: 39, left: 11, width: 86, height: 8 }} value={card.fatherName} size={7} />
-      <OverlayVal box={{ top: 52, left: 11, width: 34, height: 8 }} value={card.village} size={6.8} />
-      <OverlayVal box={{ top: 52, left: 57, width: 40, height: 8 }} value={card.taluk} size={6.8} />
-      <OverlayVal box={{ top: 65, left: 11, width: 34, height: 8 }} value={card.district} size={6.8} />
-      <OverlayVal box={{ top: 65, left: 57, width: 40, height: 8 }} value={card.mobile} size={6.8} />
-      <OverlayVal box={{ top: 78, left: 11, width: 86, height: 8 }} value={card.address} size={6.3} />
+      <img src={fidCardBack} alt="" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'fill', pointerEvents: 'none' }} />
+      <Val box={{ t: 31.6, l: 12.6, w: 82.8, h: 5.8 }} value={card.fatherName} size={8} />
+      <Val box={{ t: 45.0, l: 12.6, w: 34.2, h: 5.8 }} value={card.village} size={7} />
+      <Val box={{ t: 45.0, l: 60.1, w: 35.4, h: 5.8 }} value={card.taluk} size={7} />
+      <Val box={{ t: 58.2, l: 12.6, w: 34.2, h: 5.5 }} value={card.district} size={7} />
+      <Val box={{ t: 58.2, l: 60.1, w: 35.4, h: 5.8 }} value={card.mobile} size={7} />
+      <Val box={{ t: 72.5, l: 12.6, w: 50.5, h: 13.5 }} value={card.address} size={6.5} multiline />
     </div>
   );
 }
