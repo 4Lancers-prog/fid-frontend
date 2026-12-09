@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import html2canvas from 'html2canvas';
 import { useT } from '../../i18n';
 import { RefreshCw, Upload, ShieldAlert, Download } from 'lucide-react';
 import fidCardFront from '../../assets/fid-card-front.png';
@@ -136,24 +135,15 @@ export function FidCardMakerPage() {
       await chargePrint(card.fid.trim());
       printingRef.current = true;
       setMasked(false);
-      setCapturing(true); // render cards at full CR80 size for a crisp capture (esp. on mobile)
-      await new Promise((r) => setTimeout(r, 400)); // let the un-blur + full-size render apply
 
-      const container = document.getElementById('fid-print-container');
-      const cards = container ? Array.from(container.querySelectorAll<HTMLElement>('.fid-card-print')) : [];
-      if (cards.length < 2) throw new Error('Card preview not ready. Please try again.');
-
-      const scale = 3;
-      const [frontCanvas, backCanvas] = await Promise.all([
-        html2canvas(cards[0], { scale, backgroundColor: '#ffffff', useCORS: true }),
-        html2canvas(cards[1], { scale, backgroundColor: '#ffffff', useCORS: true }),
-      ]);
-
-      // 4x6 inch sheet at 300 DPI, each card at exact CR80 size (85.6 x 53.98 mm).
+      // Draw the cards straight onto a canvas (same template, photo and text positions as the
+      // preview). This replaces html2canvas, which shifted text out of the green bars and could
+      // break Kannada letters in the downloaded image.
+      // 4x6 inch sheet at 300 DPI, each card at exact PAN / CR80 size (85.6 x 53.98 mm).
       const DPI = 300;
-      const W = 4 * DPI, H = 6 * DPI;            // 1200 x 1800
-      const cw = Math.round((85.6 / 25.4) * DPI); // ~1011
-      const ch = Math.round((44.7 / 25.4) * DPI); // template aspect
+      const W = 4 * DPI, H = 6 * DPI;              // 1200 x 1800
+      const cw = Math.round((85.6 / 25.4) * DPI);   // 1011
+      const ch = Math.round((53.98 / 25.4) * DPI);  // 638
       const canvas = document.createElement('canvas');
       canvas.width = W; canvas.height = H;
       const ctx = canvas.getContext('2d')!;
@@ -163,8 +153,8 @@ export function FidCardMakerPage() {
       const x = Math.round((W - cw) / 2);
       const gap = 110;
       const topY = Math.round((H - (ch * 2 + gap)) / 2);
-      ctx.drawImage(frontCanvas, x, topY, cw, ch);
-      ctx.drawImage(backCanvas, x, topY + ch + gap, cw, ch);
+      await drawCard(ctx, 'front', card, x, topY, cw, ch);
+      await drawCard(ctx, 'back', card, x, topY + ch + gap, cw, ch);
 
       const mime = format === 'png' ? 'image/png' : 'image/jpeg';
       const url = canvas.toDataURL(mime, 0.95);
@@ -370,6 +360,123 @@ function Val({ box, value, size, multiline = false }: { box: { t: number; l: num
   );
 }
 
+type Field = { box: { t: number; l: number; w: number; h: number }; value: string; size: number; multiline?: boolean };
+const FRONT_FIELDS = (card: CardState): Field[] => [
+  { box: { t: 35.8, l: 29.7, w: 65.6, h: 6.8 }, value: card.name, size: 8 },
+  { box: { t: 51.8, l: 29.7, w: 65.6, h: 7.1 }, value: card.fid, size: 8 },
+  { box: { t: 68.5, l: 29.7, w: 23.5, h: 6.8 }, value: card.gender, size: 7 },
+  { box: { t: 68.5, l: 61.2, w: 34.1, h: 6.8 }, value: card.dob, size: 7.5 },
+];
+const BACK_FIELDS = (card: CardState): Field[] => [
+  { box: { t: 31.6, l: 12.6, w: 82.8, h: 5.8 }, value: card.fatherName, size: 8 },
+  { box: { t: 45.0, l: 12.6, w: 34.2, h: 5.8 }, value: card.village, size: 7 },
+  { box: { t: 45.0, l: 60.1, w: 35.4, h: 5.8 }, value: card.taluk, size: 7 },
+  { box: { t: 58.2, l: 12.6, w: 34.2, h: 5.5 }, value: card.district, size: 7 },
+  { box: { t: 58.2, l: 60.1, w: 35.4, h: 5.8 }, value: card.mobile, size: 7 },
+  { box: { t: 72.5, l: 12.6, w: 50.5, h: 13.5 }, value: card.address, size: 6.5, multiline: true },
+];
+
+// ---- Download renderer: draws a card side onto the canvas at (x, y, w, h). Uses the same
+// field boxes / font sizes as the preview (FRONT_FIELDS / BACK_FIELDS), so the download
+// matches what is shown on screen. ----
+const loadImg = (src: string) => new Promise<HTMLImageElement>((resolve, reject) => {
+  const img = new Image();
+  if (!src.startsWith('data:')) img.crossOrigin = 'anonymous';
+  img.onload = () => resolve(img);
+  img.onerror = () => reject(new Error('Could not load card image. Please try again.'));
+  img.src = src;
+});
+
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+async function drawCard(ctx: CanvasRenderingContext2D, side: 'front' | 'back', card: CardState, x: number, y: number, w: number, h: number) {
+  try { await document.fonts?.ready; } catch { /* ignore */ }
+  const pxPerMm = w / 85.6;
+  const k = w / CARD_W_PX; // preview CSS px -> output px (text keeps the preview's proportions)
+  const fontFamily = getComputedStyle(document.body).fontFamily || 'sans-serif';
+
+  ctx.save();
+  roundRect(ctx, x, y, w, h, 3 * pxPerMm);
+  ctx.clip();
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(x, y, w, h);
+  ctx.drawImage(await loadImg(side === 'front' ? fidCardFront : fidCardBack), x, y, w, h);
+
+  if (side === 'front' && card.photo) {
+    const img = await loadImg(card.photo);
+    const bx = x + w * 0.036, by = y + h * 0.32, bw = w * 0.231, bh = h * 0.49;
+    // object-fit: cover (never stretch the face)
+    const s = Math.max(bw / img.naturalWidth, bh / img.naturalHeight);
+    const sw = bw / s, sh = bh / s;
+    const sx = (img.naturalWidth - sw) / 2, sy = (img.naturalHeight - sh) / 2;
+    ctx.save();
+    roundRect(ctx, bx, by, bw, bh, 1.5 * pxPerMm);
+    ctx.clip();
+    ctx.drawImage(img, sx, sy, sw, sh, bx, by, bw, bh);
+    ctx.restore();
+  }
+
+  const fields = side === 'front' ? FRONT_FIELDS(card) : BACK_FIELDS(card);
+  ctx.fillStyle = VAL_COLOR;
+  for (const f of fields) {
+    const text = show(f.value).trim();
+    if (!text) continue;
+    const bx = x + (w * f.box.l) / 100, by = y + (h * f.box.t) / 100;
+    const bw = (w * f.box.w) / 100, bh = (h * f.box.h) / 100;
+    const padL = 1.4 * pxPerMm, padR = 1 * pxPerMm;
+    const maxW = bw - padL - padR;
+    let fsPt = f.size;
+    const setFont = () => { ctx.font = `800 ${fsPt * (96 / 72) * k}px ${fontFamily}`; };
+    const lineH = () => fsPt * (96 / 72) * k * 1.08;
+
+    const wrap = (): string[] => {
+      if (!f.multiline) return [text];
+      const lines: string[] = [];
+      let cur = '';
+      for (const word of text.split(/\s+/)) {
+        const tryLine = cur ? cur + ' ' + word : word;
+        if (ctx.measureText(tryLine).width <= maxW || !cur) cur = tryLine;
+        else { lines.push(cur); cur = word; }
+      }
+      if (cur) lines.push(cur);
+      return lines;
+    };
+
+    setFont();
+    let lines = wrap();
+    const fits = () => lines.every((l) => ctx.measureText(l).width <= maxW + 0.5) && lines.length * lineH() <= bh + 0.5;
+    let guard = 0;
+    while (!fits() && fsPt > 3.5 && guard < 100) { fsPt -= 0.25; setFont(); lines = wrap(); guard++; }
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    const lh = lineH();
+    const blockTop = by + (bh - lines.length * lh) / 2;
+    lines.forEach((line, i) => {
+      // Centre each line's glyphs vertically inside its line slot (like the preview's flex centring).
+      const m = ctx.measureText(line);
+      const asc = m.actualBoundingBoxAscent, desc = m.actualBoundingBoxDescent;
+      const slotMid = blockTop + i * lh + lh / 2;
+      const baseline = Number.isFinite(asc) && Number.isFinite(desc) && asc + desc > 0
+        ? slotMid + (asc - desc) / 2
+        : slotMid + lh * 0.3;
+      ctx.fillText(line, bx + padL, baseline);
+    });
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
 function FidFront({ card }: { card: CardState }) {
   return (
     <div className="fid-card-print" style={CARD} onContextMenu={(e) => e.preventDefault()}>
@@ -377,10 +484,7 @@ function FidFront({ card }: { card: CardState }) {
       {card.photo && (
         <img src={card.photo} alt="" draggable={false} style={{ position: 'absolute', top: '32%', left: '3.6%', width: '23.1%', height: '49%', objectFit: 'cover', borderRadius: '1.5mm', zIndex: 2, pointerEvents: 'none' }} />
       )}
-      <Val box={{ t: 35.8, l: 29.7, w: 65.6, h: 6.8 }} value={card.name} size={8} />
-      <Val box={{ t: 51.8, l: 29.7, w: 65.6, h: 7.1 }} value={card.fid} size={8} />
-      <Val box={{ t: 68.5, l: 29.7, w: 23.5, h: 6.8 }} value={card.gender} size={7} />
-      <Val box={{ t: 68.5, l: 61.2, w: 34.1, h: 6.8 }} value={card.dob} size={7.5} />
+      {FRONT_FIELDS(card).map((f, i) => <Val key={i} box={f.box} value={f.value} size={f.size} multiline={f.multiline} />)}
     </div>
   );
 }
@@ -389,12 +493,7 @@ function FidBack({ card }: { card: CardState }) {
   return (
     <div className="fid-card-print" style={CARD} onContextMenu={(e) => e.preventDefault()}>
       <img src={fidCardBack} alt="" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'fill', pointerEvents: 'none' }} />
-      <Val box={{ t: 31.6, l: 12.6, w: 82.8, h: 5.8 }} value={card.fatherName} size={8} />
-      <Val box={{ t: 45.0, l: 12.6, w: 34.2, h: 5.8 }} value={card.village} size={7} />
-      <Val box={{ t: 45.0, l: 60.1, w: 35.4, h: 5.8 }} value={card.taluk} size={7} />
-      <Val box={{ t: 58.2, l: 12.6, w: 34.2, h: 5.5 }} value={card.district} size={7} />
-      <Val box={{ t: 58.2, l: 60.1, w: 35.4, h: 5.8 }} value={card.mobile} size={7} />
-      <Val box={{ t: 72.5, l: 12.6, w: 50.5, h: 13.5 }} value={card.address} size={6.5} multiline />
+      {BACK_FIELDS(card).map((f, i) => <Val key={i} box={f.box} value={f.value} size={f.size} multiline={f.multiline} />)}
     </div>
   );
 }
