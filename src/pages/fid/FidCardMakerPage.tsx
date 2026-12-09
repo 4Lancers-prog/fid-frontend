@@ -397,11 +397,25 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
+const CANVAS_FONT = 'Inter, "Noto Sans Kannada", Roboto, Arial, Helvetica, sans-serif';
+async function ensureCanvasFonts() {
+  const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
+  if (!fonts) return;
+  const load = Promise.all([
+    fonts.load('800 24px Inter', 'AaZz09'),
+    fonts.load('800 24px "Noto Sans Kannada"', 'ಕನ್ನಡ'),
+  ]).then(() => fonts.ready).catch(() => undefined);
+  // Never block the download for long if a font can't be fetched.
+  await Promise.race([load, new Promise((r) => setTimeout(r, 3000))]);
+}
+
 async function drawCard(ctx: CanvasRenderingContext2D, side: 'front' | 'back', card: CardState, x: number, y: number, w: number, h: number) {
-  try { await document.fonts?.ready; } catch { /* ignore */ }
   const pxPerMm = w / 85.6;
   const k = w / CARD_W_PX; // preview CSS px -> output px (text keeps the preview's proportions)
-  const fontFamily = getComputedStyle(document.body).fontFamily || 'sans-serif';
+  // Fixed, explicit font list (not read from the page) so every phone/browser uses the same
+  // sans-serif fonts as the preview, and make sure the web fonts are loaded before drawing.
+  const fontFamily = CANVAS_FONT;
+  await ensureCanvasFonts();
 
   ctx.save();
   roundRect(ctx, x, y, w, h, 3 * pxPerMm);
@@ -459,18 +473,13 @@ async function drawCard(ctx: CanvasRenderingContext2D, side: 'front' | 'back', c
     ctx.save();
     ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip();
     ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
+    // 'middle' puts the text's vertical centre exactly on y on every browser, so no
+    // per-device font measurements are needed (those were unreliable on some phones).
+    ctx.textBaseline = 'middle';
     const lh = lineH();
     const blockTop = by + (bh - lines.length * lh) / 2;
     lines.forEach((line, i) => {
-      // Centre each line's glyphs vertically inside its line slot (like the preview's flex centring).
-      const m = ctx.measureText(line);
-      const asc = m.actualBoundingBoxAscent, desc = m.actualBoundingBoxDescent;
-      const slotMid = blockTop + i * lh + lh / 2;
-      const baseline = Number.isFinite(asc) && Number.isFinite(desc) && asc + desc > 0
-        ? slotMid + (asc - desc) / 2
-        : slotMid + lh * 0.3;
-      ctx.fillText(line, bx + padL, baseline);
+      ctx.fillText(line, bx + padL, blockTop + i * lh + lh / 2);
     });
     ctx.restore();
   }
