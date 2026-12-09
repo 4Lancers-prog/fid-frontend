@@ -281,7 +281,7 @@ export function FidCardMakerPage() {
               <CardScaler capturing={capturing}><FidBack card={card} /></CardScaler>
             </div>
           </div>
-          <p className="text-center text-xs text-slate-500">Live preview</p>
+          <p className="text-center text-xs text-slate-500">Live preview · card build v9-dec</p>
         </div>
       </div>
     </div>
@@ -339,9 +339,10 @@ function CardScaler({ capturing, children }: { capturing: boolean; children: Rea
 // into each pre-printed green bar at its measured position (percent of the card). ----
 const VAL_COLOR = '#176b17';
 
-// A value placed inside one of the template's green bars. Box coords are percentages of
-// the card, measured from the template. The value auto-shrinks to fit its bar so any-length
-// data shows in full (never clipped). `multiline` lets the address wrap to two lines.
+// A value placed inside one of the template's green bars. The box is EXACTLY the bar
+// (never taller), so the text can never drift above the bar even if an html2canvas build
+// top-aligns flex content on some devices. The font auto-shrinks to fit the bar's width
+// AND height, so any-length value shows in full without clipping. `multiline` = address.
 function Val({ box, value, size, multiline = false }: { box: { t: number; l: number; w: number; h: number }; value: string; size: number; multiline?: boolean }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const spanRef = useRef<HTMLSpanElement>(null);
@@ -350,18 +351,21 @@ function Val({ box, value, size, multiline = false }: { box: { t: number; l: num
     if (!c || !s) return;
     let fs = size;
     s.style.fontSize = fs + 'pt';
-    const fits = () => multiline
-      ? c.scrollHeight <= c.clientHeight + 0.5
-      : c.scrollWidth <= c.clientWidth + 0.5;
+    // Shrink until the text fits both the width and the height of the bar.
+    const fits = () => c.scrollWidth <= c.clientWidth + 0.5 && c.scrollHeight <= c.clientHeight + 0.5;
     let guard = 0;
-    while (!fits() && fs > 4 && guard < 80) { fs -= 0.25; s.style.fontSize = fs + 'pt'; guard++; }
+    while (!fits() && fs > 3.5 && guard < 100) { fs -= 0.25; s.style.fontSize = fs + 'pt'; guard++; }
   }, [value, size, multiline]);
-  const cy = box.t + box.h / 2;
-  const H = multiline ? box.h + 1.5 : 11; // single-line gets a tall window for Kannada glyphs
-  const top = multiline ? box.t - 0.5 : cy - H / 2;
   return (
-    <div ref={boxRef} style={{ position: 'absolute', top: `${top}%`, left: `${box.l}%`, width: `${box.w}%`, height: `${H}%`, display: 'flex', alignItems: 'center', paddingLeft: '1.4mm', paddingRight: '1mm', overflow: 'hidden', zIndex: 2 }}>
-      <span ref={spanRef} style={{ fontSize: `${size}pt`, fontWeight: 800, color: VAL_COLOR, lineHeight: 1.18, whiteSpace: multiline ? 'normal' : 'nowrap' }}>{show(value)}</span>
+    <div
+      ref={boxRef}
+      style={{
+        position: 'absolute', top: `${box.t}%`, left: `${box.l}%`, width: `${box.w}%`, height: `${box.h}%`,
+        display: 'flex', alignItems: 'center', justifyContent: 'flex-start',
+        paddingLeft: '1.4mm', paddingRight: '1mm', overflow: 'hidden', zIndex: 2,
+      }}
+    >
+      <span ref={spanRef} style={{ fontSize: `${size}pt`, fontWeight: 800, color: VAL_COLOR, lineHeight: 1.08, whiteSpace: multiline ? 'normal' : 'nowrap', width: '100%' }}>{show(value)}</span>
     </div>
   );
 }
