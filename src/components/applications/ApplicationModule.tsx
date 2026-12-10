@@ -19,6 +19,7 @@ import { EmptyState } from '../common/EmptyState';
 import { FullPageLoader } from '../common/Spinner';
 import { StatusBadge, STATUS_OPTIONS } from '../common/StatusBadge';
 import { useAuthStore } from '../../store/authStore';
+import { serviceSettingsApi } from '../../services/admin.service';
 
 export interface FieldConfig {
   name: string;
@@ -50,6 +51,8 @@ interface Props {
   requiredUploads?: RequiredUpload[];
   /** Optional alternative: one file that contains all the required documents together. */
   combinedUpload?: RequiredUpload;
+  /** Settings key of this service (vehicle / trailer / loan): its admin-set price is shown on the Pay button. */
+  serviceType?: string;
 }
 
 export interface RequiredUpload {
@@ -60,8 +63,34 @@ export interface RequiredUpload {
 
 const LIMIT = 10;
 
-export function ApplicationModule({ title, description, api, schema, fields, columns, createRoles, createLabel, requiredUploads, combinedUpload }: Props) {
+/** ₹ amount without needless decimals: 399 → "399", 5.5 → "5.50". */
+function formatRupees(r: number): string {
+  return Number.isInteger(r) ? r.toLocaleString('en-IN') : r.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+export function ApplicationModule({ title, description, api, schema, fields, columns, createRoles, createLabel, requiredUploads, combinedUpload, serviceType }: Props) {
   const hasRole = useAuthStore((s) => s.hasRole);
+  // Download the admin-uploaded certificate straight from the list (the list omits the file data,
+  // so fetch the full record first).
+  const [certLoadingId, setCertLoadingId] = useState<string | null>(null);
+  const [certError, setCertError] = useState<string | null>(null);
+  const downloadCertificate = async (row: ServiceApplication) => {
+    setCertLoadingId(row.id);
+    setCertError(null);
+    try {
+      const full = await api.getOne(row.id);
+      const cert = full.certificate;
+      if (!cert?.data) throw new Error('The certificate file could not be found. Please open the application and try again.');
+      const a = document.createElement('a');
+      a.href = cert.data;
+      a.download = cert.fileName || 'certificate';
+      a.click();
+    } catch (e) {
+      setCertError(normaliseError(e).message);
+    } finally {
+      setCertLoadingId(null);
+    }
+  };
   const canCreate = hasRole(...createRoles);
   const canEditStatus = hasRole('admin', 'operator'); // operators can edit their own; admins all
 
@@ -158,6 +187,11 @@ export function ApplicationModule({ title, description, api, schema, fields, col
         </div>
       </Card>
 
+      {certError && (
+        <div className="mb-3">
+          <Alert tone="error">{certError}</Alert>
+        </div>
+      )}
       {listError ? (
         <Alert tone="error">{listError}</Alert>
       ) : loading && !data ? (
@@ -196,6 +230,16 @@ export function ApplicationModule({ title, description, api, schema, fields, col
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-2">
+                        {row.certificate?.fileName && (
+                          <button
+                            onClick={() => downloadCertificate(row)}
+                            disabled={certLoadingId === row.id}
+                            title={`Download ${row.certificate.fileName}`}
+                            className="inline-flex items-center gap-1 rounded-md border border-green-200 bg-green-50 px-2 py-1 text-xs font-semibold text-green-700 hover:bg-green-100 disabled:opacity-60"
+                          >
+                            <Download className="h-3 w-3" /> {certLoadingId === row.id ? 'Downloading…' : 'Certificate'}
+                          </button>
+                        )}
                         <button
                           onClick={() => setViewTarget(row)}
                           className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
@@ -242,6 +286,7 @@ export function ApplicationModule({ title, description, api, schema, fields, col
         fields={fields}
         requiredUploads={requiredUploads}
         combinedUpload={combinedUpload}
+        serviceType={serviceType}
         onCreated={() => {
           setCreateOpen(false);
           setPage(1);
@@ -461,6 +506,7 @@ function CreateModal({
   fields,
   requiredUploads = [],
   combinedUpload,
+  serviceType,
   onCreated,
 }: {
   open: boolean;
@@ -472,8 +518,13 @@ function CreateModal({
   fields: FieldConfig[];
   requiredUploads?: RequiredUpload[];
   combinedUpload?: RequiredUpload;
+  serviceType?: string;
   onCreated: () => void;
 }) {
+  // Admin-set price for this service, loaded fresh every time the form opens (so price changes
+  // made by the admin show up immediately). null = not loaded / unknown.
+  const [feeRupees, setFeeRupees] = useState<number | null>(null);
+  const isPrivileged = useAuthStore((s) => s.hasRole('admin', 'super_admin'));
   // 'separate' = one file per document; 'combined' = a single file containing all of them.
   const [uploadMode, setUploadMode] = useState<'separate' | 'combined'>('separate');
   const activeUploads = uploadMode === 'combined' && combinedUpload ? [combinedUpload] : requiredUploads;
@@ -502,10 +553,17 @@ function CreateModal({
       setUploads({});
       setUploadErrors({});
       setUploadMode('separate');
+      setFeeRupees(null);
+      if (serviceType) {
+        serviceSettingsApi
+          .get()
+          .then((r) => setFeeRupees(Number(r.serviceCharges?.[serviceType] ?? 0) / 100))
+          .catch(() => setFeeRupees(null));
+      }
       uploadedIds.current = {};
       documentsApi.list().then((r) => setDocs(r.items)).catch(() => setDocs([]));
     }
-  }, [open, reset]);
+  }, [open, reset, serviceType]);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const onSubmit = async (values: Record<string, any>) => {
@@ -652,12 +710,23 @@ function CreateModal({
           )}
         </div>
 
+        {feeRupees !== null && feeRupees > 0 && (
+          <p className="mt-3 text-right text-xs text-slate-500">
+            {isPrivileged
+              ? `Service fee ₹${formatRupees(feeRupees)} — admins are not charged.`
+              : `₹${formatRupees(feeRupees)} will be deducted from your wallet.`}
+          </p>
+        )}
         <div className="mt-3 flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>
             Cancel
           </Button>
           <Button type="submit" loading={isSubmitting}>
-            Pay
+            {feeRupees === null
+              ? 'Pay'
+              : feeRupees > 0 && !isPrivileged
+                ? `Pay ₹${formatRupees(feeRupees)}`
+                : 'Submit'}
           </Button>
         </div>
       </form>
