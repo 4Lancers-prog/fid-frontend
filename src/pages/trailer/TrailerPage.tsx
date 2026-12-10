@@ -46,6 +46,11 @@ export function TrailerPage() {
       columns={trailerColumns}
       createRoles={['admin', 'operator']}
       createLabel="ಹೊಸ ಅರ್ಜಿ / New Application"
+      requiredUploads={[
+        { category: 'Aadhaar', label: 'ಆಧಾರ್ / Aadhaar card' },
+        { category: 'Photo', label: 'ಭಾವಚಿತ್ರ / Passport photo' },
+      ]}
+      combinedUpload={{ category: 'Aadhaar + Photo', label: 'ಆಧಾರ್ + ಭಾವಚಿತ್ರ / Aadhaar + Photo (one file)' }}
     />
   );
 }
