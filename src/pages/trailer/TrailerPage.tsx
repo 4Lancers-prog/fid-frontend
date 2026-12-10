@@ -38,6 +38,7 @@ export function TrailerPage() {
   const t = useT();
   return (
     <ApplicationModule
+      serviceType="trailer"
       title={t('page.trailer.t')}
       description="ಉಷಾ ಟೈಲರಿಂಗ್ ಪ್ರಮಾಣಪತ್ರ ಅರ್ಜಿಗಳನ್ನು ರಚಿಸಿ ಮತ್ತು ನಿರ್ವಹಿಸಿ. / Create and manage Usha tailoring certificate applications."
       api={trailerApi}
