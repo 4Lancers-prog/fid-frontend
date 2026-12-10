@@ -266,7 +266,7 @@ interface AppDocument {
 }
 
 /** Read-only detail view: full application details + the documents the operator attached. */
-function DetailModal({
+export function DetailModal({
   target,
   api,
   columns,
