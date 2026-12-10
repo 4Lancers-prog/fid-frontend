@@ -47,8 +47,10 @@ export const auditApi = {
 };
 
 export const applicationsApi = {
-  list: async (params: { serviceType?: string; status?: string; search?: string; page?: number; limit?: number } = {}): Promise<Paginated<AppRow>> =>
-    (await api.get('/applications', { params })).data.data,
+  list: async (params: { serviceType?: string; status?: string; search?: string; page?: number; limit?: number } = {}): Promise<Paginated<AppRow>> => {
+    const page = (await api.get('/applications', { params })).data.data as Paginated<AppRow & { _id?: string }>;
+    return { ...page, items: (page.items ?? []).map((r) => ({ ...r, id: r.id || (r._id ? String(r._id) : '') })) };
+  },
   updateStatus: async (serviceType: string, id: string, status: string, remarks?: string) =>
     (await api.patch(`/applications/${serviceType}/${id}/status`, { status, remarks })).data.data,
 };
