@@ -39,6 +39,11 @@ export function VehiclePage() {
       columns={vehicleColumns}
       createRoles={['admin', 'operator']}
       createLabel="New Lead"
+      requiredUploads={[
+        { category: 'RC', label: 'RC (vehicle)' },
+        { category: 'Aadhaar', label: 'Aadhaar card' },
+      ]}
+      combinedUpload={{ category: 'RC + Aadhaar', label: 'RC + Aadhaar (one file)' }}
     />
   );
 }
