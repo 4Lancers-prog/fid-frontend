@@ -38,3 +38,8 @@ export async function uploadViaToken(
 export async function clearSession(token: string): Promise<{ removed: number }> {
   return (await plain.delete(`/upload-session/${encodeURIComponent(token)}/documents`)).data.data;
 }
+
+/** Logged-in owner: end the session now (after downloading). The QR link stops working. */
+export async function expireUploadSession(token: string): Promise<{ expired: true; removed: number }> {
+  return (await api.post(`/upload-session/${encodeURIComponent(token)}/expire`)).data.data;
+}
