@@ -29,6 +29,7 @@ export function LoanPage() {
   const t = useT();
   return (
     <ApplicationModule
+      serviceType="loan"
       title={t('page.loan.t')}
       description="Capture and track loan leads. PAN and Aadhaar are stored encrypted and shown masked."
       api={loanApi}
