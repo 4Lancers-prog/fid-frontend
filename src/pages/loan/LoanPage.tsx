@@ -37,6 +37,11 @@ export function LoanPage() {
       columns={loanColumns}
       createRoles={['admin', 'operator']}
       createLabel="New Lead"
+      requiredUploads={[
+        { category: 'PAN', label: 'PAN card' },
+        { category: 'Aadhaar', label: 'Aadhaar card' },
+      ]}
+      combinedUpload={{ category: 'PAN + Aadhaar', label: 'PAN + Aadhaar (one file)' }}
     />
   );
 }
