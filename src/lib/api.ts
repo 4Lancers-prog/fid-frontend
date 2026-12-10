@@ -26,10 +26,13 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 
 // ---- Transparent refresh-on-401 with request queueing ----
 let isRefreshing = false;
-let waiters: ((token: string | null) => void)[] = [];
+// `token` is null when the session is really over (401/403); `transient` means the refresh call
+// failed for another reason (network blip, server restarting, 429, 5xx) — NOT a reason to log out.
+type RefreshResult = { token: string | null; transient?: boolean };
+let waiters: ((r: RefreshResult) => void)[] = [];
 
-function onRefreshed(token: string | null) {
-  waiters.forEach((cb) => cb(token));
+function onRefreshed(r: RefreshResult) {
+  waiters.forEach((cb) => cb(r));
   waiters = [];
 }
 
@@ -50,23 +53,20 @@ api.interceptors.response.use(
 
     if (status === 401 && original && !original._retry && !isAuthEndpoint) {
       original._retry = true;
-      try {
-        const token = await refreshAccessToken();
-        if (token) {
-          original.headers.Authorization = `Bearer ${token}`;
-          return api(original);
-        }
-      } catch {
-        /* fall through to rejection below */
+      const { token, transient } = await refreshAccessToken();
+      if (token) {
+        original.headers.Authorization = `Bearer ${token}`;
+        return api(original);
       }
-      onSessionExpired?.();
+      // Only log out when the backend actually says the session is invalid.
+      if (!transient) onSessionExpired?.();
     }
 
     return Promise.reject(normaliseError(error));
   },
 );
 
-async function refreshAccessToken(): Promise<string | null> {
+async function refreshAccessToken(): Promise<RefreshResult> {
   if (isRefreshing) {
     return new Promise((resolve) => waiters.push(resolve));
   }
@@ -79,12 +79,14 @@ async function refreshAccessToken(): Promise<string | null> {
     );
     const token: string = res.data?.data?.accessToken;
     setAccessToken(token);
-    onRefreshed(token);
-    return token;
-  } catch {
-    onRefreshed(null);
-    setAccessToken(null);
-    return null;
+    onRefreshed({ token });
+    return { token };
+  } catch (e) {
+    const status = (e as AxiosError)?.response?.status;
+    const transient = status !== 401 && status !== 403;
+    if (!transient) setAccessToken(null);
+    onRefreshed({ token: null, transient });
+    return { token: null, transient };
   } finally {
     isRefreshing = false;
   }
