@@ -1,12 +1,12 @@
-import { useState, useEffect, useCallback, ReactNode } from 'react';
+import { useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { ZodType } from 'zod';
-import { Plus, Search, Pencil, Eye, FileText, Download } from 'lucide-react';
+import { Plus, Search, Pencil, Eye, FileText, Download, Upload, X } from 'lucide-react';
 import type { ModuleApi } from '../../services/applications.service';
 import type { ServiceApplication, ApplicationStatus, FieldError, UserRole } from '../../types';
 import { normaliseError } from '../../lib/api';
-import { documentsApi, type DocumentMeta, formatBytes } from '../../services/documents.service';
+import { documentsApi, type DocumentMeta, formatBytes, validateDocFile, fileToDataUrl } from '../../services/documents.service';
 import { Card } from '../common/Card';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
@@ -46,11 +46,20 @@ interface Props {
   columns: ColumnConfig[];
   createRoles: UserRole[];
   createLabel?: string;
+  /** Documents that must be uploaded with every new application (e.g. RC, Aadhaar). */
+  requiredUploads?: RequiredUpload[];
+  /** Optional alternative: one file that contains all the required documents together. */
+  combinedUpload?: RequiredUpload;
+}
+
+export interface RequiredUpload {
+  category: string; // stored as the document's category, shown to the admin
+  label: string;
 }
 
 const LIMIT = 10;
 
-export function ApplicationModule({ title, description, api, schema, fields, columns, createRoles, createLabel }: Props) {
+export function ApplicationModule({ title, description, api, schema, fields, columns, createRoles, createLabel, requiredUploads, combinedUpload }: Props) {
   const hasRole = useAuthStore((s) => s.hasRole);
   const canCreate = hasRole(...createRoles);
   const canEditStatus = hasRole('admin', 'operator'); // operators can edit their own; admins all
@@ -230,6 +239,8 @@ export function ApplicationModule({ title, description, api, schema, fields, col
         api={api}
         schema={schema}
         fields={fields}
+        requiredUploads={requiredUploads}
+        combinedUpload={combinedUpload}
         onCreated={() => {
           setCreateOpen(false);
           setPage(1);
@@ -386,6 +397,60 @@ export function DetailModal({
   );
 }
 
+/** One required document slot (e.g. "RC (vehicle)") in the new-application form. */
+function RequiredUploadBox({
+  upload,
+  value,
+  error,
+  onPick,
+  onRemove,
+}: {
+  upload: RequiredUpload;
+  value?: { file: File; dataUrl: string };
+  error?: string;
+  onPick: (file: File) => void;
+  onRemove: () => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const isImage = value?.file.type.startsWith('image/');
+  return (
+    <div className={`rounded-lg border bg-white p-2.5 ${error ? 'border-red-300' : 'border-slate-200'}`}>
+      <p className="mb-1.5 text-xs font-semibold text-slate-700">{upload.label} <span className="text-red-500">*</span></p>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/jpeg,image/png,application/pdf"
+        className="hidden"
+        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onPick(f); }}
+      />
+      {value ? (
+        <div className="flex items-center gap-2">
+          {isImage ? (
+            <img src={value.dataUrl} alt={upload.label} className="h-12 w-16 rounded object-cover" />
+          ) : (
+            <div className="flex h-12 w-16 items-center justify-center rounded bg-slate-100 text-slate-400"><FileText className="h-5 w-5" /></div>
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-medium text-slate-700" title={value.file.name}>{value.file.name}</p>
+            <p className="text-[11px] text-slate-400">{formatBytes(value.file.size)}</p>
+          </div>
+          <button type="button" onClick={() => inputRef.current?.click()} className="text-xs font-medium text-brand-600 hover:underline">Change</button>
+          <button type="button" onClick={onRemove} aria-label={`Remove ${upload.label}`} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-red-500"><X className="h-3.5 w-3.5" /></button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          className="flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-slate-300 px-3 py-3 text-xs font-medium text-slate-600 hover:border-brand-400 hover:bg-brand-50"
+        >
+          <Upload className="h-4 w-4" /> Upload {upload.label}
+        </button>
+      )}
+      {error && <p className="mt-1 text-[11px] text-red-600">{error}</p>}
+    </div>
+  );
+}
+
 function CreateModal({
   open,
   onClose,
@@ -393,6 +458,8 @@ function CreateModal({
   api,
   schema,
   fields,
+  requiredUploads = [],
+  combinedUpload,
   onCreated,
 }: {
   open: boolean;
@@ -402,9 +469,19 @@ function CreateModal({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   schema: ZodType<any>;
   fields: FieldConfig[];
+  requiredUploads?: RequiredUpload[];
+  combinedUpload?: RequiredUpload;
   onCreated: () => void;
 }) {
+  // 'separate' = one file per document; 'combined' = a single file containing all of them.
+  const [uploadMode, setUploadMode] = useState<'separate' | 'combined'>('separate');
+  const activeUploads = uploadMode === 'combined' && combinedUpload ? [combinedUpload] : requiredUploads;
   const [formError, setFormError] = useState<string | null>(null);
+  // Files picked in the required-upload boxes (RC, Aadhaar …), keyed by category.
+  const [uploads, setUploads] = useState<Record<string, { file: File; dataUrl: string }>>({});
+  const [uploadErrors, setUploadErrors] = useState<Record<string, string>>({});
+  // Already-uploaded document ids (so a retry after a failed submit doesn't upload twice).
+  const uploadedIds = useRef<Record<string, { file: File; id: string }>>({});
   const [docs, setDocs] = useState<DocumentMeta[]>([]);
   const [selectedDocs, setSelectedDocs] = useState<Record<string, boolean>>({});
   const {
@@ -421,6 +498,10 @@ function CreateModal({
       reset();
       setFormError(null);
       setSelectedDocs({});
+      setUploads({});
+      setUploadErrors({});
+      setUploadMode('separate');
+      uploadedIds.current = {};
       documentsApi.list().then((r) => setDocs(r.items)).catch(() => setDocs([]));
     }
   }, [open, reset]);
@@ -428,8 +509,26 @@ function CreateModal({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const onSubmit = async (values: Record<string, any>) => {
     setFormError(null);
+    const missing = activeUploads.filter((u) => !uploads[u.category]);
+    if (missing.length) {
+      setUploadErrors(Object.fromEntries(missing.map((u) => [u.category, `Please upload the ${u.label}.`])));
+      setFormError(`Please upload: ${missing.map((u) => u.label).join(', ')}.`);
+      return;
+    }
     const documents = Object.keys(selectedDocs).filter((id) => selectedDocs[id]);
     try {
+      // Upload the required documents first, tagged with their type, then attach them.
+      for (const u of activeUploads) {
+        const picked = uploads[u.category];
+        const done = uploadedIds.current[u.category];
+        if (done && done.file === picked.file) {
+          documents.push(done.id);
+          continue;
+        }
+        const meta = await documentsApi.create({ fileName: picked.file.name, data: picked.dataUrl, category: u.category });
+        uploadedIds.current[u.category] = { file: picked.file, id: meta.id };
+        documents.push(meta.id);
+      }
       await api.create({ ...values, documents });
       onCreated();
     } catch (e) {
@@ -480,6 +579,56 @@ function CreateModal({
             );
           })}
         </div>
+        {requiredUploads.length > 0 && (
+          <div className="mt-3 rounded-lg border border-brand-200 bg-brand-50/40 p-3">
+            <p className="mb-2 text-sm font-bold text-slate-700">Upload documents <span className="text-red-500">*</span></p>
+            {combinedUpload && (
+              <div className="mb-3 flex flex-wrap gap-2 text-xs">
+                {([
+                  ['separate', `Separate files (${requiredUploads.map((u) => u.category).join(' & ')})`],
+                  ['combined', `Both in one file`],
+                ] as const).map(([mode, text]) => (
+                  <label
+                    key={mode}
+                    className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 font-medium ${uploadMode === mode ? 'border-brand-500 bg-white text-brand-700' : 'border-slate-200 bg-white text-slate-600'}`}
+                  >
+                    <input
+                      type="radio"
+                      name="upload-mode"
+                      checked={uploadMode === mode}
+                      onChange={() => { setUploadMode(mode); setUploadErrors({}); setFormError(null); }}
+                      className="h-3.5 w-3.5"
+                    />
+                    {text}
+                  </label>
+                ))}
+              </div>
+            )}
+            <div className="grid gap-3 sm:grid-cols-2">
+              {activeUploads.map((u) => (
+                <RequiredUploadBox
+                  key={u.category}
+                  upload={u}
+                  value={uploads[u.category]}
+                  error={uploadErrors[u.category]}
+                  onPick={async (file) => {
+                    const err = validateDocFile(file);
+                    if (err) { setUploadErrors((p) => ({ ...p, [u.category]: err })); return; }
+                    try {
+                      const dataUrl = await fileToDataUrl(file);
+                      setUploads((p) => ({ ...p, [u.category]: { file, dataUrl } }));
+                      setUploadErrors((p) => { const n = { ...p }; delete n[u.category]; return n; });
+                    } catch (e) {
+                      setUploadErrors((p) => ({ ...p, [u.category]: normaliseError(e).message }));
+                    }
+                  }}
+                  onRemove={() => setUploads((p) => { const n = { ...p }; delete n[u.category]; return n; })}
+                />
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-slate-500">JPG, PNG or PDF, up to 8 MB each. On a phone you can take a photo directly.</p>
+          </div>
+        )}
         <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
           <p className="mb-2 text-sm font-bold text-slate-700">Attach documents (optional)</p>
           {docs.length === 0 ? (
