@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { useT } from '../../i18n';
 import { Camera, FileText, Trash2, X, Eye, QrCode, RefreshCw, Printer, Download } from 'lucide-react';
 import QRCode from 'qrcode';
-import { createUploadSession, getUploadSession, clearSession, type TempDoc } from '../../services/upload.service';
+import { createUploadSession, getUploadSession, clearSession, expireUploadSession, type TempDoc } from '../../services/upload.service';
 import {
   documentsApi,
   fileToDataUrl,
@@ -51,6 +51,8 @@ export function DocumentScannerPage() {
   const [qrError, setQrError] = useState<string | null>(null);
   const [sessionToken, setSessionToken] = useState<string | null>(null);
   const [tempDocs, setTempDocs] = useState<TempDoc[]>([]);
+  const [qrUrl, setQrUrl] = useState<string | null>(null);
+  const [qrExpired, setQrExpired] = useState(false); // true once documents were downloaded (or the link ran out)
 
   const cameraRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -76,7 +78,9 @@ export function DocumentScannerPage() {
       const { token } = await createUploadSession();
       setSessionToken(token);
       setTempDocs([]);
+      setQrExpired(false);
       const url = `${window.location.origin}/upload?token=${encodeURIComponent(token)}`;
+      setQrUrl(url);
       setQrDataUrl(await QRCode.toDataURL(url, { width: 220, margin: 1 }));
     } catch (e) {
       setQrError(normaliseError(e).message);
@@ -88,14 +92,18 @@ export function DocumentScannerPage() {
   }, [canUpload, makeQr]);
 
   useEffect(() => {
-    if (!sessionToken) return;
+    if (!sessionToken || qrExpired) return;
     let active = true;
     const poll = async () => {
       try {
         const info = await getUploadSession(sessionToken);
         if (active) setTempDocs(info.documents);
-      } catch {
-        /* session may have expired */
+      } catch (e) {
+        // The link ran out (2 hours) or was ended elsewhere: show the QR as expired.
+        if (active && normaliseError(e).code === 'UPLOAD_TOKEN_INVALID') {
+          setQrExpired(true);
+          setTempDocs([]);
+        }
       }
     };
     poll();
@@ -104,7 +112,7 @@ export function DocumentScannerPage() {
       active = false;
       clearInterval(id);
     };
-  }, [sessionToken]);
+  }, [sessionToken, qrExpired]);
 
   const printTemp = () => {
     if (tempDocs.length === 0) return;
@@ -128,17 +136,39 @@ export function DocumentScannerPage() {
     }, 600);
   };
 
-  // Download the uploaded documents to this device. Does NOT clear the scanner.
-  const downloadTemp = () => {
-    if (tempDocs.length === 0) return;
+  // Download the uploaded documents to this device, then EXPIRE this QR code: the phone link stops
+  // working and the temporary uploads are removed. A new QR code is needed for the next customer.
+  const downloadTemp = async () => {
+    if (tempDocs.length === 0 || !sessionToken) return;
     tempDocs.forEach((d, i) => {
       const a = document.createElement('a');
       a.href = d.data;
       a.download = d.fileName || `${d.category || 'document'}-${i + 1}`;
       a.click();
     });
-    setToast('Documents downloaded.');
-    setTimeout(() => setToast(null), 3000);
+    try {
+      await expireUploadSession(sessionToken);
+      setQrExpired(true);
+      setTempDocs([]);
+      setToast('Documents downloaded. This QR code has now expired — click "New QR code" for the next upload.');
+      setTimeout(() => setToast(null), 6000);
+    } catch (e) {
+      setError(`Documents downloaded, but the QR code could not be expired: ${normaliseError(e).message}`);
+    }
+  };
+
+  // Save the QR code as an image (e.g. to send to the customer on WhatsApp).
+  const downloadQr = async () => {
+    if (!qrUrl || qrExpired) return;
+    try {
+      const big = await QRCode.toDataURL(qrUrl, { width: 600, margin: 2 });
+      const a = document.createElement('a');
+      a.href = big;
+      a.download = 'upload-qr-code.png';
+      a.click();
+    } catch (e) {
+      setError(normaliseError(e).message);
+    }
   };
 
   const clearTemp = async () => {
@@ -269,7 +299,17 @@ export function DocumentScannerPage() {
               {qrError ? (
                 <span className="px-3 text-center text-xs text-red-500">{qrError}</span>
               ) : qrDataUrl ? (
-                <img src={qrDataUrl} alt="Scan to upload" className="h-full w-full" />
+                <div className="relative h-full w-full">
+                  <img src={qrDataUrl} alt="Scan to upload" className={`h-full w-full ${qrExpired ? 'opacity-15 blur-[2px]' : ''}`} />
+                  {qrExpired && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center">
+                      <span className="rounded-full bg-red-50 px-3 py-1 text-sm font-bold text-red-600">QR code expired</span>
+                      <button onClick={makeQr} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700">
+                        <RefreshCw className="h-3.5 w-3.5" /> New QR code
+                      </button>
+                    </div>
+                  )}
+                </div>
               ) : (
                 <QrCode className="h-16 w-16 text-slate-300" />
               )}
@@ -277,10 +317,23 @@ export function DocumentScannerPage() {
             <div className="min-w-0 flex-1">
               <h2 className="flex items-center gap-2 text-base font-bold text-slate-800"><QrCode className="h-5 w-5" /> Upload documents to print</h2>
               <p className="mt-1 text-sm text-slate-500">Scan this QR with a phone camera, photograph the documents, and they appear here to print. These are <strong>temporary</strong> — not saved — and can be cleared after printing.</p>
-              <button onClick={makeQr} className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50">
-                <RefreshCw className="h-3.5 w-3.5" /> New QR code
-              </button>
-              <p className="mt-2 text-xs text-slate-400">The link expires after 2 hours.</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  onClick={downloadQr}
+                  disabled={!qrDataUrl || qrExpired}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Download className="h-3.5 w-3.5" /> Download QR
+                </button>
+                <button onClick={makeQr} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50">
+                  <RefreshCw className="h-3.5 w-3.5" /> New QR code
+                </button>
+              </div>
+              <p className="mt-2 text-xs text-slate-400">
+                {qrExpired
+                  ? 'This QR code has expired and can no longer be used. Generate a new one.'
+                  : 'The QR expires as soon as you download the uploaded documents (or after 2 hours).'}
+              </p>
 
               {tempDocs.length > 0 && (
                 <div className="mt-4">
