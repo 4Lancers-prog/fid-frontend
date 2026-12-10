@@ -3,9 +3,9 @@ import { makeModuleApi } from '../../services/applications.service';
 import { useT } from '../../i18n';
 import { loanSchema } from '../../schemas';
 
-const api = makeModuleApi('/loan-leads');
+export const loanApi = makeModuleApi('/loan-leads');
 
-const fields: FieldConfig[] = [
+export const loanFields: FieldConfig[] = [
   { name: 'applicantName', label: 'Applicant Name', type: 'text', required: true },
   { name: 'mobile', label: 'Mobile Number', type: 'tel', required: true },
   { name: 'loanType', label: 'Loan Type', type: 'select', required: true, options: [
@@ -17,7 +17,7 @@ const fields: FieldConfig[] = [
   { name: 'aadhaar', label: 'Aadhaar (optional)', type: 'text', placeholder: '12 digits' },
 ];
 
-const columns: ColumnConfig[] = [
+export const loanColumns: ColumnConfig[] = [
   { key: 'applicantName', label: 'Applicant' },
   { key: 'loanType', label: 'Type', render: (r) => <span className="capitalize">{String(r.loanType)}</span> },
   { key: 'loanAmount', label: 'Amount', render: (r) => `₹${Number(r.loanAmount ?? 0).toLocaleString('en-IN')}` },
@@ -31,10 +31,10 @@ export function LoanPage() {
     <ApplicationModule
       title={t('page.loan.t')}
       description="Capture and track loan leads. PAN and Aadhaar are stored encrypted and shown masked."
-      api={api}
+      api={loanApi}
       schema={loanSchema}
-      fields={fields}
-      columns={columns}
+      fields={loanFields}
+      columns={loanColumns}
       createRoles={['admin', 'operator']}
       createLabel="New Lead"
     />
