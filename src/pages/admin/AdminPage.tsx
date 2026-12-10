@@ -519,6 +519,25 @@ function ServicesTab() {
               </div>
             </div>
           ))}
+          <div className="flex items-center justify-between gap-4 rounded-lg border border-slate-200 px-4 py-3">
+            <div className="min-w-0">
+              <div className="text-sm font-medium text-slate-800">FID Card download</div>
+              <div className="text-xs text-slate-500">Price of each FID card downloaded / printed from FID Card Maker.</div>
+            </div>
+            <div className="flex shrink-0 items-center gap-3">
+              <div className="flex items-center gap-1">
+                <span className="text-sm text-slate-500">₹</span>
+                <Input
+                  type="number"
+                  min={0}
+                  value={charges.fid ?? '5'}
+                  onChange={(e) => setCharges((p) => ({ ...p, fid: e.target.value }))}
+                  className="w-24"
+                />
+              </div>
+              <span className="h-5 w-5" aria-hidden />
+            </div>
+          </div>
         </div>
       </Card>
 
