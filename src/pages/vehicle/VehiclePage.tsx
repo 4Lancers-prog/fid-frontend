@@ -31,6 +31,7 @@ export function VehiclePage() {
   const t = useT();
   return (
     <ApplicationModule
+      serviceType="vehicle"
       title={t('page.vehicle.t')}
       description="Create and track vehicle insurance leads and renewals."
       api={vehicleApi}
