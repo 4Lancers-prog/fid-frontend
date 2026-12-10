@@ -55,6 +55,7 @@ interface Props {
 export interface RequiredUpload {
   category: string; // stored as the document's category, shown to the admin
   label: string;
+  optional?: boolean; // show without the red * (used by custom forms for optional file fields)
 }
 
 const LIMIT = 10;
@@ -398,7 +399,7 @@ export function DetailModal({
 }
 
 /** One required document slot (e.g. "RC (vehicle)") in the new-application form. */
-function RequiredUploadBox({
+export function RequiredUploadBox({
   upload,
   value,
   error,
@@ -415,7 +416,7 @@ function RequiredUploadBox({
   const isImage = value?.file.type.startsWith('image/');
   return (
     <div className={`rounded-lg border bg-white p-2.5 ${error ? 'border-red-300' : 'border-slate-200'}`}>
-      <p className="mb-1.5 text-xs font-semibold text-slate-700">{upload.label} <span className="text-red-500">*</span></p>
+      <p className="mb-1.5 text-xs font-semibold text-slate-700">{upload.label} {!upload.optional && <span className="text-red-500">*</span>}</p>
       <input
         ref={inputRef}
         type="file"
