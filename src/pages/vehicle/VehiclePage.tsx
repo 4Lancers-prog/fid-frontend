@@ -3,9 +3,9 @@ import { makeModuleApi } from '../../services/applications.service';
 import { useT } from '../../i18n';
 import { vehicleSchema } from '../../schemas';
 
-const api = makeModuleApi('/vehicle-applications');
+export const vehicleApi = makeModuleApi('/vehicle-applications');
 
-const fields: FieldConfig[] = [
+export const vehicleFields: FieldConfig[] = [
   { name: 'ownerName', label: 'Owner Name', type: 'text', required: true },
   { name: 'mobile', label: 'Mobile Number', type: 'tel', required: true },
   { name: 'vehicleType', label: 'Vehicle Type', type: 'text', required: true, placeholder: 'Car, Tractor…' },
@@ -19,7 +19,7 @@ const fields: FieldConfig[] = [
   { name: 'manufacturingYear', label: 'Manufacturing Year', type: 'number', placeholder: 'e.g. 2020' },
 ];
 
-const columns: ColumnConfig[] = [
+export const vehicleColumns: ColumnConfig[] = [
   { key: 'ownerName', label: 'Owner' },
   { key: 'registrationNumber', label: 'Reg. No.' },
   { key: 'vehicleType', label: 'Type' },
@@ -33,10 +33,10 @@ export function VehiclePage() {
     <ApplicationModule
       title={t('page.vehicle.t')}
       description="Create and track vehicle insurance leads and renewals."
-      api={api}
+      api={vehicleApi}
       schema={vehicleSchema}
-      fields={fields}
-      columns={columns}
+      fields={vehicleFields}
+      columns={vehicleColumns}
       createRoles={['admin', 'operator']}
       createLabel="New Lead"
     />
