@@ -1,10 +1,10 @@
 import {
   LayoutDashboard, IdCard, Search, Car, Truck,
-  Landmark, ScanLine, Wallet, QrCode, FileText, ShieldCheck, BarChart3, LucideIcon,
+  Landmark, ScanLine, Wallet, QrCode, FileText, ShieldCheck, BarChart3, LayoutGrid, LucideIcon,
 } from 'lucide-react';
 import type { UserRole } from '../../types';
 
-export type NavGroup = 'main' | 'services' | 'account';
+export type NavGroup = 'main' | 'services' | 'account' | 'service-module';
 
 export interface NavItem {
   label: string;
@@ -24,10 +24,13 @@ export const navItems: NavItem[] = [
   { label: 'FID Card Maker', labelKey: 'nav.fid', to: '/fid', icon: IdCard, roles: ['admin', 'operator'], ready: true, group: 'main' },
   { label: 'FRUITS / K-Kisan Lookup', labelKey: 'nav.lookup', to: '/lookup', icon: Search, roles: ['admin', 'operator'], ready: true, group: 'main' },
 
-  // Services (built-in). Admin-created services + category hubs are appended here dynamically.
-  { label: 'Vehicle Insurance', labelKey: 'nav.vehicle', to: '/vehicle-insurance', icon: Car, roles: ['admin', 'operator'], serviceType: 'vehicle', ready: true, group: 'services' },
-  { label: 'Usha Tailoring Certificate', labelKey: 'nav.trailer', to: '/trailer-certificate', icon: Truck, roles: ['admin', 'operator'], serviceType: 'trailer', ready: true, group: 'services' },
-  { label: 'Loan Leads', labelKey: 'nav.loan', to: '/loan-leads', icon: Landmark, roles: ['admin', 'operator'], serviceType: 'loan', ready: true, group: 'services' },
+  // Services: a single sidebar link that opens the Services page (all services grouped as cards).
+  { label: 'Services', labelKey: 'nav.services', to: '/services', icon: LayoutGrid, roles: ['admin', 'operator'], ready: true, group: 'services' },
+
+  // Built-in service modules — NOT shown directly in the sidebar; they appear as cards on the Services page.
+  { label: 'Vehicle Insurance', labelKey: 'nav.vehicle', to: '/vehicle-insurance', icon: Car, roles: ['admin', 'operator'], serviceType: 'vehicle', ready: true, group: 'service-module' },
+  { label: 'Usha Tailoring Certificate', labelKey: 'nav.trailer', to: '/trailer-certificate', icon: Truck, roles: ['admin', 'operator'], serviceType: 'trailer', ready: true, group: 'service-module' },
+  { label: 'Loan Leads', labelKey: 'nav.loan', to: '/loan-leads', icon: Landmark, roles: ['admin', 'operator'], serviceType: 'loan', ready: true, group: 'service-module' },
 
   // Account
   { label: 'Wallet', labelKey: 'nav.wallet', to: '/wallet', icon: Wallet, ready: true, group: 'account' },

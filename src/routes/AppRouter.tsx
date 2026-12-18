@@ -21,6 +21,7 @@ import { ApplicationsPage } from '../pages/applications/ApplicationsPage';
 import { LookupPage } from '../pages/lookup/LookupPage';
 import { DynamicApplicationPage } from '../pages/apply/DynamicApplicationPage';
 import { ServiceHubPage } from '../pages/apply/ServiceHubPage';
+import { ServicesPage } from '../pages/apply/ServicesPage';
 import { DocumentScannerPage } from '../pages/documents/DocumentScannerPage';
 import { ReportsPage } from '../pages/reports/ReportsPage';
 
@@ -53,6 +54,7 @@ export function AppRouter() {
         <Route path="/trailer-certificate" element={<ProtectedRoute roles={['admin', 'operator']}><TrailerPage /></ProtectedRoute>} />
         <Route path="/loan-leads" element={<ProtectedRoute roles={['admin', 'operator']}><LoanPage /></ProtectedRoute>} />
         <Route path="/documents" element={<ProtectedRoute roles={['admin', 'operator']}><DocumentScannerPage /></ProtectedRoute>} />
+        <Route path="/services" element={<ProtectedRoute roles={['admin', 'operator']}><ServicesPage /></ProtectedRoute>} />
         <Route path="/services/:category" element={<ProtectedRoute roles={['admin', 'operator']}><ServiceHubPage /></ProtectedRoute>} />
         <Route path="/apply/:id" element={<ProtectedRoute roles={['admin', 'operator']}><DynamicApplicationPage /></ProtectedRoute>} />
         <Route path="/payments" element={<PaymentsPage />} />

@@ -69,12 +69,12 @@ export function DashboardPage() {
     applicationTypesApi.list().then((list) => setCustomTypes(list.filter((ct) => ct.enabled))).catch(() => setCustomTypes([]));
   }, []);
 
-  const isCustomer = user?.role === 'operator';
-  const serviceAllowed = (serviceType?: string) => !(isCustomer && serviceType && enabled && enabled[serviceType] === false);
+  // Only show services that are actually available (enabled) — for everyone, admins included.
+  const serviceAllowed = (serviceType?: string) => !(serviceType && enabled && enabled[serviceType] === false);
   const navVisible = (item: NavItem) => (!item.roles || hasRole(...item.roles)) && serviceAllowed(item.serviceType);
 
   // Quick-access tiles: enabled built-in tools/services + admin-created hubs + standalone custom services.
-  const quickTools = navItems.filter((i) => i.to !== '/dashboard' && (i.group === 'main' || i.group === 'services') && navVisible(i));
+  const quickTools = navItems.filter((i) => i.to !== '/dashboard' && (i.group === 'main' || i.group === 'service-module') && navVisible(i));
   const { hubs, uncategorised } = groupByCategory(customTypes);
 
   if (error) return <Alert tone="error">{error}</Alert>;

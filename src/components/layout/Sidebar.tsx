@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { X, FileText, Landmark, Car, CreditCard, Layers, type LucideIcon } from 'lucide-react';
+import { X, Landmark, Car, CreditCard, Layers, type LucideIcon } from 'lucide-react';
 import logo from '../../assets/logo';
 import { navItems, NavItem } from './navItems';
 import { useAuthStore } from '../../store/authStore';
-import { serviceSettingsApi } from '../../services/admin.service';
 import { applicationTypesApi, ApplicationType } from '../../services/applicationTypes.service';
 import { groupByCategory, ServiceHub } from '../../lib/category';
 import { Badge } from '../common/Badge';
@@ -22,30 +21,22 @@ function hubIcon(name: string): LucideIcon {
 
 export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const hasRole = useAuthStore((s) => s.hasRole);
-  const user = useAuthStore((s) => s.user);
   const t = useT();
-  const [enabled, setEnabled] = useState<Record<string, boolean> | null>(null);
   const [customTypes, setCustomTypes] = useState<ApplicationType[]>([]);
 
   useEffect(() => {
-    serviceSettingsApi.get().then((r) => setEnabled(r.enabledServices)).catch(() => setEnabled(null));
-    // Custom application types (operators only see enabled ones — enforced server-side).
-    applicationTypesApi.list().then((list) => setCustomTypes(list.filter((t) => t.enabled))).catch(() => setCustomTypes([]));
+    // Operators only receive enabled types (enforced server-side).
+    applicationTypesApi.list().then((list) => setCustomTypes(list.filter((ct) => ct.enabled))).catch(() => setCustomTypes([]));
   }, []);
 
-  // Operators (non-admins) shouldn't see services an admin has disabled.
-  const isCustomer = user?.role === 'operator';
-
-  const visible = (item: NavItem) =>
-    (!item.roles || hasRole(...item.roles)) &&
-    !(isCustomer && item.serviceType && enabled && enabled[item.serviceType] === false);
+  const visible = (item: NavItem) => !item.roles || hasRole(...item.roles);
 
   const mainItems = navItems.filter((i) => i.group === 'main' && visible(i));
   const serviceItems = navItems.filter((i) => i.group === 'services' && visible(i));
   const accountItems = navItems.filter((i) => i.group === 'account' && visible(i));
 
-  // Admin-created services → named hubs + standalone (uncategorised) items.
-  const { hubs, uncategorised } = groupByCategory(customTypes);
+  // Admin-created services grouped into named category hubs (shown as sidebar links).
+  const { hubs } = groupByCategory(customTypes);
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
@@ -71,7 +62,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
   );
 
   const renderNav = (item: NavItem) => (
-    <NavLink key={item.to} to={item.to} end={item.to === '/dashboard'} onClick={onClose} className={linkClass}>
+    <NavLink key={item.to} to={item.to} end={item.to === '/dashboard' || item.to === '/services'} onClick={onClose} className={linkClass}>
       {({ isActive }) => (
         <>
           {accentBar(isActive)}
@@ -103,21 +94,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
     );
   };
 
-  const renderCustom = (ct: ApplicationType) => (
-    <NavLink key={ct.id} to={`/apply/${ct.id}`} onClick={onClose} className={linkClass}>
-      {({ isActive }) => (
-        <>
-          {accentBar(isActive)}
-          <span className={iconChip(isActive)}>
-            <FileText className="h-4.5 w-4.5" />
-          </span>
-          <span className="flex-1">{ct.name}</span>
-        </>
-      )}
-    </NavLink>
-  );
-
-  const hasServices = serviceItems.length > 0 || hubs.length > 0 || uncategorised.length > 0;
+  const hasServices = serviceItems.length > 0 || hubs.length > 0;
 
   return (
     <>
@@ -163,9 +140,8 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
           {hasServices && (
             <p className="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wider text-sky-300/70">Services</p>
           )}
-          {serviceItems.map(renderNav)}
           {hubs.map(renderHub)}
-          {uncategorised.map(renderCustom)}
+          {serviceItems.map(renderNav)}
 
           {accountItems.length > 0 && (
             <p className="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wider text-sky-300/70">Account</p>
