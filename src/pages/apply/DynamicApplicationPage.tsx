@@ -119,7 +119,10 @@ export function DynamicApplicationPage() {
               Your application has been submitted and is awaiting review.
               {chargeRupees > 0 && !isPrivileged && ` ₹${chargeRupees} was deducted from your wallet.`}
             </p>
-            <Link to="/dashboard"><Button>Back to dashboard</Button></Link>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Link to="/my-applications"><Button>View my applications</Button></Link>
+              <Link to="/dashboard"><Button variant="ghost">Back to dashboard</Button></Link>
+            </div>
           </div>
         </div>
       </div>

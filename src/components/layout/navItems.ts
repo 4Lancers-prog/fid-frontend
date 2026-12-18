@@ -25,14 +25,16 @@ export const navItems: NavItem[] = [
   { label: 'FRUITS / K-Kisan Lookup', labelKey: 'nav.lookup', to: '/lookup', icon: Search, roles: ['admin', 'operator'], ready: true, group: 'main' },
 
   // Services: a single sidebar link that opens the Services page (all services grouped as cards).
-  { label: 'Services', labelKey: 'nav.services', to: '/services', icon: LayoutGrid, roles: ['admin', 'operator'], ready: true, group: 'services' },
+  // Applying is for operators only — admins review submitted applications in Admin → Applications.
+  { label: 'Services', labelKey: 'nav.services', to: '/services', icon: LayoutGrid, roles: ['operator'], ready: true, group: 'services' },
 
   // Built-in service modules — NOT shown directly in the sidebar; they appear as cards on the Services page.
-  { label: 'Vehicle Insurance', labelKey: 'nav.vehicle', to: '/vehicle-insurance', icon: Car, roles: ['admin', 'operator'], serviceType: 'vehicle', ready: true, group: 'service-module' },
-  { label: 'Usha Tailoring Certificate', labelKey: 'nav.trailer', to: '/trailer-certificate', icon: Truck, roles: ['admin', 'operator'], serviceType: 'trailer', ready: true, group: 'service-module' },
-  { label: 'Loan Leads', labelKey: 'nav.loan', to: '/loan-leads', icon: Landmark, roles: ['admin', 'operator'], serviceType: 'loan', ready: true, group: 'service-module' },
+  { label: 'Vehicle Insurance', labelKey: 'nav.vehicle', to: '/vehicle-insurance', icon: Car, roles: ['operator'], serviceType: 'vehicle', ready: true, group: 'service-module' },
+  { label: 'Usha Tailoring Certificate', labelKey: 'nav.trailer', to: '/trailer-certificate', icon: Truck, roles: ['operator'], serviceType: 'trailer', ready: true, group: 'service-module' },
+  { label: 'Loan Leads', labelKey: 'nav.loan', to: '/loan-leads', icon: Landmark, roles: ['operator'], serviceType: 'loan', ready: true, group: 'service-module' },
 
   // Account
+  { label: 'My Applications', labelKey: 'nav.myapplications', to: '/my-applications', icon: FileText, roles: ['operator'], ready: true, group: 'account' },
   { label: 'Wallet', labelKey: 'nav.wallet', to: '/wallet', icon: Wallet, ready: true, group: 'account' },
   { label: 'Payments', labelKey: 'nav.payments', to: '/payments', icon: QrCode, ready: true, group: 'account' },
   { label: 'Applications', labelKey: 'nav.applications', to: '/applications', icon: FileText, roles: ['admin'], ready: true, group: 'account' },

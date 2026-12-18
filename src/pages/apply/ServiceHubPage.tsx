@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowRight, FileText, Landmark, Car, CreditCard, Layers, FolderOpen, type LucideIcon } from 'lucide-react';
 import { applicationTypesApi, ApplicationType } from '../../services/applicationTypes.service';
-import { categorySlug } from '../../lib/category';
+import { categorySlug, FIXED_HUBS } from '../../lib/category';
 import { normaliseError } from '../../lib/api';
 import { Alert } from '../../components/common/Alert';
 import { FullPageLoader } from '../../components/common/Spinner';
@@ -44,7 +44,10 @@ export function ServiceHubPage() {
 
   // Only admin-created, enabled services assigned to this category/hub.
   const inHub = types.filter((t) => t.enabled && t.category && categorySlug(t.category) === category);
-  const hubName = inHub[0]?.category ?? category.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  const hubName =
+    inHub[0]?.category ??
+    FIXED_HUBS.find((h) => h.slug === category)?.name ??
+    category.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
   const Icon = hubIcon(hubName);
   const theme = hubTheme(hubName);
 

@@ -1,6 +1,13 @@
 // Shared helpers for grouping admin-created application types into service "hubs".
 import type { ApplicationType } from '../services/applicationTypes.service';
 
+/** The three fixed service sections, always shown. Services inside come from admin-created types. */
+export const FIXED_HUBS: { slug: string; name: string }[] = [
+  { slug: 'financial-services', name: 'Financial Services' },
+  { slug: 'rto-services', name: 'RTO Services' },
+  { slug: 'pan-card-services', name: 'PAN Card Services' },
+];
+
 /** Turn a category name into a URL-safe slug, e.g. "Financial Services" -> "financial-services". */
 export function categorySlug(name: string): string {
   return name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');

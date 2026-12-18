@@ -5,7 +5,7 @@ import logo from '../../assets/logo';
 import { navItems, NavItem } from './navItems';
 import { useAuthStore } from '../../store/authStore';
 import { applicationTypesApi, ApplicationType } from '../../services/applicationTypes.service';
-import { groupByCategory, ServiceHub } from '../../lib/category';
+import { groupByCategory, categorySlug, FIXED_HUBS } from '../../lib/category';
 import { Badge } from '../common/Badge';
 import { useT } from '../../i18n';
 import type { TKey } from '../../i18n/dictionary';
@@ -21,13 +21,17 @@ function hubIcon(name: string): LucideIcon {
 
 export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const hasRole = useAuthStore((s) => s.hasRole);
+  const user = useAuthStore((s) => s.user);
   const t = useT();
   const [customTypes, setCustomTypes] = useState<ApplicationType[]>([]);
 
+  // Only operators apply for services; admins review in Admin → Applications.
+  const isOperator = user?.role === 'operator';
+
   useEffect(() => {
-    // Operators only receive enabled types (enforced server-side).
+    if (!isOperator) return;
     applicationTypesApi.list().then((list) => setCustomTypes(list.filter((ct) => ct.enabled))).catch(() => setCustomTypes([]));
-  }, []);
+  }, [isOperator]);
 
   const visible = (item: NavItem) => !item.roles || hasRole(...item.roles);
 
@@ -35,8 +39,16 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
   const serviceItems = navItems.filter((i) => i.group === 'services' && visible(i));
   const accountItems = navItems.filter((i) => i.group === 'account' && visible(i));
 
-  // Admin-created services grouped into named category hubs (shown as sidebar links).
+  // Three fixed service sections (always shown to operators) + any extra categories the admin created.
   const { hubs } = groupByCategory(customTypes);
+  const fixedSlugs = new Set(FIXED_HUBS.map((h) => h.slug));
+  const countFor = (slug: string) => customTypes.filter((ct) => ct.category && categorySlug(ct.category) === slug).length;
+  const displayHubs: { slug: string; name: string; count: number }[] = isOperator
+    ? [
+        ...FIXED_HUBS.map((h) => ({ slug: h.slug, name: h.name, count: countFor(h.slug) })),
+        ...hubs.filter((h) => !fixedSlugs.has(h.slug)).map((h) => ({ slug: h.slug, name: h.name, count: h.types.length })),
+      ]
+    : [];
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
@@ -76,7 +88,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
     </NavLink>
   );
 
-  const renderHub = (hub: ServiceHub) => {
+  const renderHub = (hub: { slug: string; name: string; count: number }) => {
     const Icon = hubIcon(hub.name);
     return (
       <NavLink key={hub.slug} to={`/services/${hub.slug}`} onClick={onClose} className={linkClass}>
@@ -87,14 +99,16 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
               <Icon className="h-4.5 w-4.5" />
             </span>
             <span className="flex-1">{hub.name}</span>
-            <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-slate-200">{hub.types.length}</span>
+            {hub.count > 0 && (
+              <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-slate-200">{hub.count}</span>
+            )}
           </>
         )}
       </NavLink>
     );
   };
 
-  const hasServices = serviceItems.length > 0 || hubs.length > 0;
+  const hasServices = isOperator && (displayHubs.length > 0 || serviceItems.length > 0);
 
   return (
     <>
@@ -140,7 +154,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
           {hasServices && (
             <p className="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wider text-sky-300/70">Services</p>
           )}
-          {hubs.map(renderHub)}
+          {displayHubs.map(renderHub)}
           {serviceItems.map(renderNav)}
 
           {accountItems.length > 0 && (

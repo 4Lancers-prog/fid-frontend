@@ -61,13 +61,18 @@ export function DashboardPage() {
   const [enabled, setEnabled] = useState<Record<string, boolean> | null>(null);
   const [customTypes, setCustomTypes] = useState<ApplicationType[]>([]);
 
+  // Only operators apply for services; admins review in Admin → Applications.
+  const isOperator = user?.role === 'operator';
+
   useEffect(() => {
     getDashboardStats()
       .then(setStats)
       .catch((e) => setError(normaliseError(e).message));
     serviceSettingsApi.get().then((r) => setEnabled(r.enabledServices)).catch(() => setEnabled(null));
-    applicationTypesApi.list().then((list) => setCustomTypes(list.filter((ct) => ct.enabled))).catch(() => setCustomTypes([]));
-  }, []);
+    if (isOperator) {
+      applicationTypesApi.list().then((list) => setCustomTypes(list.filter((ct) => ct.enabled))).catch(() => setCustomTypes([]));
+    }
+  }, [isOperator]);
 
   // Only show services that are actually available (enabled) — for everyone, admins included.
   const serviceAllowed = (serviceType?: string) => !(serviceType && enabled && enabled[serviceType] === false);
@@ -75,7 +80,7 @@ export function DashboardPage() {
 
   // Quick-access tiles: enabled built-in tools/services + admin-created hubs + standalone custom services.
   const quickTools = navItems.filter((i) => i.to !== '/dashboard' && (i.group === 'main' || i.group === 'service-module') && navVisible(i));
-  const { hubs, uncategorised } = groupByCategory(customTypes);
+  const { hubs, uncategorised } = isOperator ? groupByCategory(customTypes) : { hubs: [], uncategorised: [] };
 
   if (error) return <Alert tone="error">{error}</Alert>;
   if (!stats) return <FullPageLoader label="Loading dashboard…" />;

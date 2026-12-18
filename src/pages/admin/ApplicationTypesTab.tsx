@@ -182,19 +182,23 @@ function TypeBuilderModal({ target, onClose, onSaved }: { target: ApplicationTyp
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700">Service category (hub)</label>
+          <label className="mb-1 block text-sm font-medium text-slate-700">Section / category</label>
           <Input
             list="service-hub-suggestions"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            placeholder="e.g. Financial Services, RTO Services, PAN Card Services"
+            placeholder="Choose or type a section, e.g. PAN Card Services"
           />
           <datalist id="service-hub-suggestions">
             <option value="Financial Services" />
             <option value="RTO Services" />
             <option value="PAN Card Services" />
           </datalist>
-          <p className="mt-1 text-xs text-slate-400">Groups this service under a hub page in the sidebar. Leave blank to show it as a standalone service.</p>
+          <p className="mt-1 text-xs text-slate-500">
+            Pick a section to make this a <span className="font-semibold text-slate-600">sub-service</span> of that section (e.g. a PAN service under
+            {' '}<span className="font-semibold text-slate-600">PAN Card Services</span>). Type a new name to create a new section.
+            Leave blank for a standalone service.
+          </p>
         </div>
 
         <div>

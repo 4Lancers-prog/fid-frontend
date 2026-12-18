@@ -22,6 +22,7 @@ import { LookupPage } from '../pages/lookup/LookupPage';
 import { DynamicApplicationPage } from '../pages/apply/DynamicApplicationPage';
 import { ServiceHubPage } from '../pages/apply/ServiceHubPage';
 import { ServicesPage } from '../pages/apply/ServicesPage';
+import { MyApplicationsPage } from '../pages/apply/MyApplicationsPage';
 import { DocumentScannerPage } from '../pages/documents/DocumentScannerPage';
 import { ReportsPage } from '../pages/reports/ReportsPage';
 
@@ -54,9 +55,10 @@ export function AppRouter() {
         <Route path="/trailer-certificate" element={<ProtectedRoute roles={['admin', 'operator']}><TrailerPage /></ProtectedRoute>} />
         <Route path="/loan-leads" element={<ProtectedRoute roles={['admin', 'operator']}><LoanPage /></ProtectedRoute>} />
         <Route path="/documents" element={<ProtectedRoute roles={['admin', 'operator']}><DocumentScannerPage /></ProtectedRoute>} />
-        <Route path="/services" element={<ProtectedRoute roles={['admin', 'operator']}><ServicesPage /></ProtectedRoute>} />
-        <Route path="/services/:category" element={<ProtectedRoute roles={['admin', 'operator']}><ServiceHubPage /></ProtectedRoute>} />
-        <Route path="/apply/:id" element={<ProtectedRoute roles={['admin', 'operator']}><DynamicApplicationPage /></ProtectedRoute>} />
+        <Route path="/services" element={<ProtectedRoute roles={['operator']}><ServicesPage /></ProtectedRoute>} />
+        <Route path="/my-applications" element={<ProtectedRoute roles={['operator']}><MyApplicationsPage /></ProtectedRoute>} />
+        <Route path="/services/:category" element={<ProtectedRoute roles={['operator']}><ServiceHubPage /></ProtectedRoute>} />
+        <Route path="/apply/:id" element={<ProtectedRoute roles={['operator']}><DynamicApplicationPage /></ProtectedRoute>} />
         <Route path="/payments" element={<PaymentsPage />} />
         <Route path="/applications" element={<ProtectedRoute roles={['admin']}><ApplicationsPage /></ProtectedRoute>} />
         <Route path="/admin" element={<ProtectedRoute roles={['super_admin', 'admin']}><AdminPage /></ProtectedRoute>} />
