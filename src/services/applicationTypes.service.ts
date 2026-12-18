@@ -16,6 +16,7 @@ export interface ApplicationType {
   name: string;
   slug: string;
   description?: string;
+  category?: string;
   fields: FieldDef[];
   requiredDocuments: string[];
   chargePaise: number;
@@ -39,6 +40,7 @@ export interface Submission {
   typeSlug: string;
   values: Record<string, unknown>;
   documents: SubmissionDoc[];
+  certificate?: { fileName?: string; mimeType?: string; data?: string; uploadedAt?: string } | null;
   status: string;
   remarks?: string;
   createdBy: string;
@@ -48,6 +50,7 @@ export interface Submission {
 export interface TypeInput {
   name: string;
   description?: string;
+  category?: string;
   fields: Array<Omit<FieldDef, 'key'> & { key?: string }>;
   requiredDocuments?: string[];
   chargeRupees?: number;
@@ -68,6 +71,11 @@ export const submissionsApi = {
   list: async (params: { typeSlug?: string; status?: string; page?: number; limit?: number } = {}): Promise<{ items: Submission[]; total: number; page: number; limit: number }> =>
     (await api.get('/custom-applications', { params })).data.data,
   get: async (id: string): Promise<Submission> => (await api.get(`/custom-applications/${id}`)).data.data,
-  updateStatus: async (id: string, status: string, remarks?: string): Promise<Submission> =>
-    (await api.patch(`/custom-applications/${id}/status`, { status, remarks })).data.data,
+  updateStatus: async (
+    id: string,
+    status: string,
+    remarks?: string,
+    certificate?: { fileName?: string; mimeType?: string; data: string } | null,
+  ): Promise<Submission> =>
+    (await api.patch(`/custom-applications/${id}/status`, { status, remarks, certificate })).data.data,
 };

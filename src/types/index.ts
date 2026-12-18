@@ -14,8 +14,17 @@ export interface User {
   mobile?: string;
   registrationPaymentUtr?: string;
   registrationPaymentAmountRupees?: number;
+  registrationDocuments?: RegistrationDocument[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface RegistrationDocument {
+  label?: string;
+  fileName?: string;
+  mimeType?: string;
+  data?: string; // data URL (only present when fetching a single user)
+  uploadedAt?: string;
 }
 
 export interface Farmer {

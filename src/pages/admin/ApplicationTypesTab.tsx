@@ -86,6 +86,7 @@ function TypesPanel() {
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-medium text-slate-800">{t.name}</span>
+                  {t.category && <Badge tone="sky">{t.category}</Badge>}
                   {!t.enabled && <Badge tone="slate">Disabled</Badge>}
                 </div>
                 <div className="text-xs text-slate-500">
@@ -116,6 +117,7 @@ interface DraftField { label: string; type: FieldType; required: boolean; option
 function TypeBuilderModal({ target, onClose, onSaved }: { target: ApplicationType | 'new'; onClose: () => void; onSaved: () => void }) {
   const existing = target === 'new' ? null : target;
   const [name, setName] = useState(existing?.name ?? '');
+  const [category, setCategory] = useState(existing?.category ?? '');
   const [description, setDescription] = useState(existing?.description ?? '');
   const [charge, setCharge] = useState(existing ? String(existing.chargePaise / 100) : '0');
   const [enabled, setEnabled] = useState(existing?.enabled ?? true);
@@ -139,6 +141,7 @@ function TypeBuilderModal({ target, onClose, onSaved }: { target: ApplicationTyp
     if (cleanFields.length === 0) { setError('Add at least one field with a label.'); return; }
     const payload: TypeInput = {
       name: name.trim(),
+      category: category.trim() || undefined,
       description: description.trim() || undefined,
       chargeRupees: Math.max(0, Number(charge) || 0),
       enabled,
@@ -176,6 +179,22 @@ function TypeBuilderModal({ target, onClose, onSaved }: { target: ApplicationTyp
             <label className="mb-1 block text-sm font-medium text-slate-700">Charge (₹)</label>
             <Input type="number" min={0} value={charge} onChange={(e) => setCharge(e.target.value)} />
           </div>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-sm font-medium text-slate-700">Service category (hub)</label>
+          <Input
+            list="service-hub-suggestions"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            placeholder="e.g. Financial Services, RTO Services, PAN Card Services"
+          />
+          <datalist id="service-hub-suggestions">
+            <option value="Financial Services" />
+            <option value="RTO Services" />
+            <option value="PAN Card Services" />
+          </datalist>
+          <p className="mt-1 text-xs text-slate-400">Groups this service under a hub page in the sidebar. Leave blank to show it as a standalone service.</p>
         </div>
 
         <div>
@@ -283,14 +302,25 @@ function SubmissionDetailModal({ id, onClose, onChanged }: { id: string; onClose
   const [status, setStatus] = useState('');
   const [remarks, setRemarks] = useState('');
   const [saving, setSaving] = useState(false);
+  // Certificate the admin attaches to this application.
+  const [cert, setCert] = useState<{ fileName: string; mimeType: string; data: string } | null>(null);
 
   useEffect(() => {
     submissionsApi.get(id).then((s) => { setSub(s); setStatus(s.status); setRemarks(s.remarks ?? ''); }).catch((e) => setError(normaliseError(e).message));
   }, [id]);
 
+  const onPickCert = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) { setError('Certificate file is too large (max 8 MB).'); return; }
+    const reader = new FileReader();
+    reader.onload = () => setCert({ fileName: file.name, mimeType: file.type || 'application/octet-stream', data: String(reader.result) });
+    reader.readAsDataURL(file);
+  };
+
   const saveStatus = async () => {
     setSaving(true);
-    try { await submissionsApi.updateStatus(id, status, remarks); onChanged(); onClose(); }
+    try { await submissionsApi.updateStatus(id, status, remarks, cert ?? undefined); onChanged(); onClose(); }
     catch (e) { setError(normaliseError(e).message); }
     finally { setSaving(false); }
   };
@@ -333,6 +363,32 @@ function SubmissionDetailModal({ id, onClose, onChanged }: { id: string; onClose
             )}
           </div>
 
+          {/* Certificate / result file the admin issues for this application */}
+          <div className="rounded-lg border border-slate-200 p-4">
+            <p className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-700"><FileText className="h-4 w-4" /> Certificate</p>
+            {sub.certificate?.fileName && (
+              <a
+                href={sub.certificate.data}
+                download={sub.certificate.fileName}
+                className="mb-3 inline-flex items-center gap-1 rounded-md bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-700 hover:bg-brand-100"
+              >
+                <Download className="h-3.5 w-3.5" /> Current: {sub.certificate.fileName}
+              </a>
+            )}
+            <label className="block text-sm text-slate-600">
+              {sub.certificate?.fileName ? 'Replace certificate' : 'Upload certificate'}
+              <span className="ml-1 text-xs text-slate-400">(PDF, JPG or PNG · max 8 MB)</span>
+              <input
+                type="file"
+                accept=".pdf,image/png,image/jpeg"
+                onChange={onPickCert}
+                className="mt-1 block w-full text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-brand-600 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-white hover:file:bg-brand-700"
+              />
+            </label>
+            {cert && <p className="mt-1 text-xs text-emerald-600">Ready to upload: {cert.fileName}</p>}
+            <p className="mt-1 text-xs text-slate-400">The operator who submitted this application can download it once saved.</p>
+          </div>
+
           <div className="rounded-lg border border-slate-200 p-4">
             <p className="mb-2 text-sm font-bold text-slate-700">Update status</p>
             <div className="flex flex-col gap-2 sm:flex-row">
@@ -342,6 +398,7 @@ function SubmissionDetailModal({ id, onClose, onChanged }: { id: string; onClose
               <Input value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Remarks (optional)" className="flex-1" />
               <Button type="button" onClick={saveStatus} loading={saving}>Save</Button>
             </div>
+            <p className="mt-2 text-xs text-slate-400">Saving applies the status, remarks and any certificate you attached above.</p>
           </div>
         </div>
       )}

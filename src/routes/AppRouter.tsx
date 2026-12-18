@@ -3,6 +3,7 @@ import { AppLayout } from '../components/layout/AppLayout';
 import { ProtectedRoute } from './ProtectedRoute';
 import { HomePage } from '../pages/public/HomePage';
 import { RegisterPage } from '../pages/public/RegisterPage';
+import { ResubmitRegistrationPage } from '../pages/public/ResubmitRegistrationPage';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { AdminLoginPage } from '../pages/auth/AdminLoginPage';
 import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage';
@@ -19,6 +20,7 @@ import { AdminPage } from '../pages/admin/AdminPage';
 import { ApplicationsPage } from '../pages/applications/ApplicationsPage';
 import { LookupPage } from '../pages/lookup/LookupPage';
 import { DynamicApplicationPage } from '../pages/apply/DynamicApplicationPage';
+import { ServiceHubPage } from '../pages/apply/ServiceHubPage';
 import { DocumentScannerPage } from '../pages/documents/DocumentScannerPage';
 import { ReportsPage } from '../pages/reports/ReportsPage';
 
@@ -28,6 +30,7 @@ export function AppRouter() {
       {/* Public */}
       <Route path="/" element={<HomePage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/resubmit" element={<ResubmitRegistrationPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/admin/login" element={<AdminLoginPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -50,6 +53,7 @@ export function AppRouter() {
         <Route path="/trailer-certificate" element={<ProtectedRoute roles={['admin', 'operator']}><TrailerPage /></ProtectedRoute>} />
         <Route path="/loan-leads" element={<ProtectedRoute roles={['admin', 'operator']}><LoanPage /></ProtectedRoute>} />
         <Route path="/documents" element={<ProtectedRoute roles={['admin', 'operator']}><DocumentScannerPage /></ProtectedRoute>} />
+        <Route path="/services/:category" element={<ProtectedRoute roles={['admin', 'operator']}><ServiceHubPage /></ProtectedRoute>} />
         <Route path="/apply/:id" element={<ProtectedRoute roles={['admin', 'operator']}><DynamicApplicationPage /></ProtectedRoute>} />
         <Route path="/payments" element={<PaymentsPage />} />
         <Route path="/applications" element={<ProtectedRoute roles={['admin']}><ApplicationsPage /></ProtectedRoute>} />

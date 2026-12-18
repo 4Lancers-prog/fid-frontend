@@ -3,12 +3,12 @@ import { makeModuleApi } from '../../services/applications.service';
 import { trailerSchema } from '../../schemas';
 import { useT } from '../../i18n';
 
-const api = makeModuleApi('/trailer-applications');
+export const trailerApi = makeModuleApi('/trailer-applications');
 
 // Usha Tailoring Certificate. Field keys are kept (trailer*) so no backend change
 // is needed; only the labels shown to the user are tailoring-appropriate.
 // Labels are bilingual (ಕನ್ನಡ / English).
-const fields: FieldConfig[] = [
+export const trailerFields: FieldConfig[] = [
   { name: 'applicantName', label: 'ಅರ್ಜಿದಾರರ ಹೆಸರು / Applicant Name', type: 'text', required: true },
   { name: 'mobile', label: 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ / Mobile Number', type: 'tel', required: true },
   { name: 'email', label: 'ಇಮೇಲ್ / Email', type: 'email', placeholder: 'name@example.com' },
@@ -26,7 +26,7 @@ const fields: FieldConfig[] = [
   { name: 'additionalDetails', label: 'ಹೆಚ್ಚುವರಿ ವಿವರಗಳು / Additional Details', type: 'textarea' },
 ];
 
-const columns: ColumnConfig[] = [
+export const trailerColumns: ColumnConfig[] = [
   { key: 'applicantName', label: 'ಅರ್ಜಿದಾರ / Applicant' },
   { key: 'certificateType', label: 'ಪ್ರಮಾಣಪತ್ರ / Certificate', render: (r) => <span className="capitalize">{String(r.certificateType).replace('_', ' ')}</span> },
   { key: 'trailerType', label: 'ಕೋರ್ಸ್ / Course' },
@@ -38,14 +38,20 @@ export function TrailerPage() {
   const t = useT();
   return (
     <ApplicationModule
+      serviceType="trailer"
       title={t('page.trailer.t')}
       description="ಉಷಾ ಟೈಲರಿಂಗ್ ಪ್ರಮಾಣಪತ್ರ ಅರ್ಜಿಗಳನ್ನು ರಚಿಸಿ ಮತ್ತು ನಿರ್ವಹಿಸಿ. / Create and manage Usha tailoring certificate applications."
-      api={api}
+      api={trailerApi}
       schema={trailerSchema}
-      fields={fields}
-      columns={columns}
+      fields={trailerFields}
+      columns={trailerColumns}
       createRoles={['admin', 'operator']}
       createLabel="ಹೊಸ ಅರ್ಜಿ / New Application"
+      requiredUploads={[
+        { category: 'Aadhaar', label: 'ಆಧಾರ್ / Aadhaar card' },
+        { category: 'Photo', label: 'ಭಾವಚಿತ್ರ / Passport photo' },
+      ]}
+      combinedUpload={{ category: 'Aadhaar + Photo', label: 'ಆಧಾರ್ + ಭಾವಚಿತ್ರ / Aadhaar + Photo (one file)' }}
     />
   );
 }

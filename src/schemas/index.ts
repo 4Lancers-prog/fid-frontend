@@ -133,3 +133,15 @@ export const registerSchema = z
   })
   .refine((d) => d.password === d.confirmPassword, { message: 'Passwords do not match.', path: ['confirmPassword'] });
 export type RegisterForm = z.infer<typeof registerSchema>;
+
+// Rejected applicants re-authenticate with email + password, correct their details, and
+// resubmit. No new payment is required (the original registration payment is reused).
+export const resubmitSchema = z.object({
+  email: z.string().trim().email('Enter a valid email address.'),
+  password: z.string().min(1, 'Please enter your password.'),
+  name: z.string().trim().min(2, 'Please enter your full name.'),
+  mobile: z.string().trim().regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit mobile number.'),
+  paymentUtr: z.string().trim().optional(),
+  paymentAmountRupees: z.string().trim().optional(),
+});
+export type ResubmitForm = z.infer<typeof resubmitSchema>;

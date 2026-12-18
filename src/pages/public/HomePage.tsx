@@ -7,11 +7,11 @@ import { useT } from '../../i18n';
 import logo from '../../assets/logo';
 
 const services = [
-  { icon: IdCard, titleKey: 'home.svc.fid.t', descKey: 'home.svc.fid.d', tint: 'bg-brand-50 text-brand-600' },
-  { icon: Car, titleKey: 'home.svc.vehicle.t', descKey: 'home.svc.vehicle.d', tint: 'bg-sky-50 text-sky-600' },
-  { icon: Truck, titleKey: 'home.svc.trailer.t', descKey: 'home.svc.trailer.d', tint: 'bg-amber-50 text-amber-600' },
-  { icon: Landmark, titleKey: 'home.svc.loan.t', descKey: 'home.svc.loan.d', tint: 'bg-indigo-50 text-indigo-600' },
-  { icon: ScanLine, titleKey: 'home.svc.doc.t', descKey: 'home.svc.doc.d', tint: 'bg-rose-50 text-rose-600' },
+  { icon: IdCard, titleKey: 'home.svc.fid.t', descKey: 'home.svc.fid.d', grad: 'from-sky-500 to-blue-600' },
+  { icon: Car, titleKey: 'home.svc.vehicle.t', descKey: 'home.svc.vehicle.d', grad: 'from-indigo-500 to-violet-600' },
+  { icon: Truck, titleKey: 'home.svc.trailer.t', descKey: 'home.svc.trailer.d', grad: 'from-amber-500 to-orange-600' },
+  { icon: Landmark, titleKey: 'home.svc.loan.t', descKey: 'home.svc.loan.d', grad: 'from-emerald-500 to-teal-600' },
+  { icon: ScanLine, titleKey: 'home.svc.doc.t', descKey: 'home.svc.doc.d', grad: 'from-rose-500 to-pink-600' },
 ] as const;
 
 export function HomePage() {
@@ -83,12 +83,16 @@ export function HomePage() {
         <h2 className="mb-6 text-center text-sm font-bold uppercase tracking-wide text-slate-500">{t('home.services.heading')}</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {services.map((s) => (
-            <div key={s.titleKey} className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-              <span className={`mb-3 flex h-12 w-12 items-center justify-center rounded-xl ${s.tint} transition group-hover:scale-105`}>
-                <s.icon className="h-6 w-6" />
-              </span>
-              <h3 className="text-base font-bold text-slate-800">{t(s.titleKey)}</h3>
-              <p className="mt-1 text-sm text-slate-500">{t(s.descKey)}</p>
+            <div key={s.titleKey} className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-200 hover:-translate-y-1.5 hover:shadow-xl">
+              <div className={`h-1.5 w-full bg-gradient-to-r ${s.grad}`} />
+              <span aria-hidden className={`pointer-events-none absolute -right-8 -top-2 h-24 w-24 rounded-full bg-gradient-to-br ${s.grad} opacity-10 blur-2xl transition-opacity duration-200 group-hover:opacity-25`} />
+              <div className="relative p-5">
+                <span className={`mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${s.grad} text-white shadow-md transition-transform duration-200 group-hover:-rotate-3 group-hover:scale-105`}>
+                  <s.icon className="h-6 w-6" />
+                </span>
+                <h3 className="text-base font-bold text-slate-800">{t(s.titleKey)}</h3>
+                <p className="mt-1 text-sm text-slate-500">{t(s.descKey)}</p>
+              </div>
             </div>
           ))}
         </div>

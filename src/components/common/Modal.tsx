@@ -22,11 +22,11 @@ export function Modal({
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:items-center">
-      <div className={`w-full ${widthClass} rounded-2xl bg-white shadow-xl`}>
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-sm sm:items-center">
+      <div className={`w-full ${widthClass} rounded-2xl border border-white/60 bg-white/80 shadow-2xl shadow-slate-900/20 ring-1 ring-black/5 backdrop-blur-2xl`}>
+        <div className="flex items-center justify-between border-b border-white/60 px-5 py-3.5">
           <h2 className="text-base font-bold text-slate-800">{title}</h2>
-          <button onClick={onClose} className="rounded p-1 text-slate-400 hover:bg-slate-100" aria-label="Close">
+          <button onClick={onClose} className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-900/5 hover:text-slate-600" aria-label="Close">
             <X className="h-5 w-5" />
           </button>
         </div>

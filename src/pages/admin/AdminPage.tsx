@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useT } from '../../i18n';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Plus, Pencil, Wallet, ShieldCheck, ScrollText, ClipboardCheck, CheckCircle2, XCircle, ListChecks, KeyRound, Copy, Check, LayoutGrid, Download } from 'lucide-react';
+import { Plus, Pencil, Wallet, ShieldCheck, ScrollText, ClipboardCheck, CheckCircle2, XCircle, ListChecks, KeyRound, Copy, Check, LayoutGrid, Download, Eye, Mail, Phone, Calendar, Fingerprint, CircleUser, IndianRupee, ReceiptText, FileText } from 'lucide-react';
 import { ApplicationTypesTab } from './ApplicationTypesTab';
 import { usersApi, auditApi, serviceSettingsApi, type AuditEntry } from '../../services/admin.service';
 import { createUserSchema } from '../../schemas';
@@ -177,6 +177,7 @@ function UsersTab() {
   const [toast, setToast] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<User | null>(null);
+  const [detailTarget, setDetailTarget] = useState<User | null>(null);
   const [walletTarget, setWalletTarget] = useState<User | null>(null);
   const [resetTarget, setResetTarget] = useState<User | null>(null);
 
@@ -221,53 +222,65 @@ function UsersTab() {
   };
 
   return (
-    <div>
+    <div className="relative">
       {toast && <div className="mb-4"><Alert tone="success">{toast}</Alert></div>}
       {error && <div className="mb-4"><Alert tone="error">{error}</Alert></div>}
 
-      <Card className="mb-4">
+      <div className="mb-4 rounded-2xl border border-white/60 bg-white/55 p-4 shadow-lg shadow-slate-900/5 ring-1 ring-black/5 backdrop-blur-xl">
         <div className="flex flex-wrap items-center gap-3">
-          <Input placeholder="Search name or email…" value={search} onChange={(e) => setSearch(e.target.value)} className="min-w-[200px] flex-1" />
-          <Select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="max-w-[200px]">
+          <Input placeholder="Search name, email or mobile…" value={search} onChange={(e) => setSearch(e.target.value)} className="min-w-[200px] flex-1 bg-white/70" />
+          <Select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="max-w-[200px] bg-white/70">
             <option value="">All roles</option>
             {ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
           </Select>
           <Button variant="ghost" onClick={exportCsv}><Download className="h-4 w-4" /> Export</Button>
           <Button onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" /> New User</Button>
         </div>
-      </Card>
+      </div>
 
       {!data ? (
         <FullPageLoader label="Loading users…" />
       ) : data.items.length === 0 ? (
         <EmptyState title="No users found" />
       ) : (
-        <Card className="overflow-hidden p-0">
+        <div className="overflow-hidden rounded-2xl border border-white/60 bg-white/55 shadow-xl shadow-slate-900/5 ring-1 ring-black/5 backdrop-blur-xl">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+              <thead className="bg-white/50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Name</th>
-                  <th className="px-4 py-3 font-semibold">Email</th>
+                  <th className="px-4 py-3 font-semibold">User</th>
+                  <th className="px-4 py-3 font-semibold">Contact</th>
                   <th className="px-4 py-3 font-semibold">Login ID</th>
                   <th className="px-4 py-3 font-semibold">Role</th>
                   <th className="px-4 py-3 font-semibold">Status</th>
                   <th className="px-4 py-3 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-white/50">
                 {data.items.map((u) => (
-                  <tr key={u.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3 font-medium text-slate-800">{u.name}</td>
-                    <td className="px-4 py-3 text-slate-600">{u.email}</td>
+                  <tr key={u.id} className="transition hover:bg-white/60">
+                    <td className="px-4 py-3">
+                      <button onClick={() => setDetailTarget(u)} className="flex items-center gap-3 text-left">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-brand-600 text-xs font-bold text-white shadow-sm">{initials(u.name)}</span>
+                        <span className="min-w-0">
+                          <span className="block truncate font-semibold text-slate-800 hover:text-brand-700">{u.name}</span>
+                          <span className="block truncate text-xs text-slate-400">{u.approvalStatus === 'pending' ? 'Awaiting approval' : u.approvalStatus === 'rejected' ? 'Rejected' : 'Approved'}</span>
+                        </span>
+                      </button>
+                    </td>
+                    <td className="px-4 py-3 text-slate-600">
+                      <span className="block truncate">{u.email}</span>
+                      <span className="block text-xs text-slate-400">{u.mobile || '—'}</span>
+                    </td>
                     <td className="px-4 py-3">{u.loginId ? <span className="font-mono text-xs text-slate-600">{u.loginId}</span> : <span className="text-slate-300">—</span>}</td>
                     <td className="px-4 py-3"><Badge tone="sky">{roleLabel(u.role)}</Badge></td>
                     <td className="px-4 py-3">{u.isActive ? <Badge tone="green">Active</Badge> : <Badge tone="red">Inactive</Badge>}</td>
                     <td className="px-4 py-3 text-right">
-                      <div className="flex justify-end gap-2">
-                        <button onClick={() => setEditTarget(u)} className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"><Pencil className="h-3 w-3" /> Edit</button>
-                        <button onClick={() => setResetTarget(u)} className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"><KeyRound className="h-3 w-3" /> Reset link</button>
-                        <button onClick={() => setWalletTarget(u)} className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"><Wallet className="h-3 w-3" /> Top-up</button>
+                      <div className="flex justify-end gap-1.5">
+                        <button onClick={() => setDetailTarget(u)} className="inline-flex items-center gap-1 rounded-lg border border-white/70 bg-white/60 px-2 py-1 text-xs font-medium text-slate-600 backdrop-blur transition hover:bg-white"><Eye className="h-3 w-3" /> View</button>
+                        <button onClick={() => setEditTarget(u)} className="inline-flex items-center gap-1 rounded-lg border border-white/70 bg-white/60 px-2 py-1 text-xs font-medium text-slate-600 backdrop-blur transition hover:bg-white"><Pencil className="h-3 w-3" /> Edit</button>
+                        <button onClick={() => setResetTarget(u)} className="inline-flex items-center gap-1 rounded-lg border border-white/70 bg-white/60 px-2 py-1 text-xs font-medium text-slate-600 backdrop-blur transition hover:bg-white"><KeyRound className="h-3 w-3" /> Reset</button>
+                        <button onClick={() => setWalletTarget(u)} className="inline-flex items-center gap-1 rounded-lg border border-white/70 bg-white/60 px-2 py-1 text-xs font-medium text-slate-600 backdrop-blur transition hover:bg-white"><Wallet className="h-3 w-3" /> Top-up</button>
                       </div>
                     </td>
                   </tr>
@@ -275,13 +288,131 @@ function UsersTab() {
               </tbody>
             </table>
           </div>
-        </Card>
+        </div>
       )}
 
+      <UserDetailModal
+        target={detailTarget}
+        onClose={() => setDetailTarget(null)}
+        onEdit={(u) => { setDetailTarget(null); setEditTarget(u); }}
+      />
       <CreateUserModal open={createOpen} onClose={() => setCreateOpen(false)} onDone={() => { setCreateOpen(false); load(); showToast('User created.'); }} />
       <EditUserModal target={editTarget} onClose={() => setEditTarget(null)} onDone={() => { setEditTarget(null); load(); showToast('User updated.'); }} />
       <ResetLinkModal target={resetTarget} onClose={() => setResetTarget(null)} />
       <WalletModal target={walletTarget} onClose={() => setWalletTarget(null)} onDone={() => { setWalletTarget(null); showToast('Wallet adjusted.'); }} />
+    </div>
+  );
+}
+
+// First-letter avatar initials from a name.
+function initials(name: string) {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('') || '?';
+}
+
+// Read-only "complete details" view for a user, including registration payment + proof.
+function UserDetailModal({ target, onClose, onEdit }: { target: User | null; onClose: () => void; onEdit: (u: User) => void }) {
+  const [full, setFull] = useState<(User & { registrationPaymentProof?: string; registrationPaymentAmountRupees?: number }) | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setFull(null); setError(null);
+    if (!target) return;
+    usersApi.get(target.id).then(setFull).catch((e) => setError(normaliseError(e).message));
+  }, [target]);
+
+  const u = full ?? target;
+
+  return (
+    <Modal open={!!target} onClose={onClose} title="User details">
+      {!u ? (
+        <p className="py-6 text-center text-sm text-slate-400">Loading…</p>
+      ) : (
+        <div className="space-y-4">
+          {error && <Alert tone="error">{error}</Alert>}
+
+          <div className="flex items-center gap-3 rounded-2xl border border-white/60 bg-gradient-to-br from-brand-50/80 to-sky-50/60 p-4 ring-1 ring-black/5 backdrop-blur">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-brand-600 text-lg font-bold text-white shadow">{initials(u.name)}</span>
+            <div className="min-w-0">
+              <p className="truncate text-lg font-bold text-slate-800">{u.name}</p>
+              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                <Badge tone="sky">{roleLabel(u.role)}</Badge>
+                {u.isActive ? <Badge tone="green">Active</Badge> : <Badge tone="red">Inactive</Badge>}
+                <Badge tone={u.approvalStatus === 'approved' ? 'green' : u.approvalStatus === 'pending' ? 'amber' : 'red'}>{u.approvalStatus}</Badge>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <DetailItem icon={Mail} label="Email" value={u.email} />
+            <DetailItem icon={Phone} label="Mobile" value={u.mobile || '—'} />
+            <DetailItem icon={Fingerprint} label="Login ID" value={u.loginId || '—'} mono />
+            <DetailItem icon={CircleUser} label="Role" value={roleLabel(u.role)} />
+            <DetailItem icon={Calendar} label="Registered on" value={u.createdAt ? new Date(u.createdAt).toLocaleString() : '—'} />
+            <DetailItem icon={ShieldCheck} label="Account status" value={u.isActive ? 'Active' : 'Inactive'} />
+          </div>
+
+          {(u.registrationPaymentUtr || full?.registrationPaymentAmountRupees || full?.registrationPaymentProof) && (
+            <div className="rounded-2xl border border-white/60 bg-white/60 p-4 ring-1 ring-black/5 backdrop-blur">
+              <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-700"><ReceiptText className="h-4 w-4 text-brand-600" /> Registration payment</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <DetailItem icon={Fingerprint} label="Reference / UTR" value={u.registrationPaymentUtr || '—'} mono />
+                <DetailItem icon={IndianRupee} label="Amount paid" value={full?.registrationPaymentAmountRupees != null ? `₹${full.registrationPaymentAmountRupees}` : '—'} />
+              </div>
+              {full?.registrationPaymentProof && (
+                <a href={full.registrationPaymentProof} target="_blank" rel="noreferrer" className="mt-3 block">
+                  <img src={full.registrationPaymentProof} alt="Payment proof" className="max-h-56 w-full rounded-xl border border-slate-200 object-contain" />
+                  <span className="mt-1 block text-center text-xs text-brand-600 hover:underline">Open payment screenshot</span>
+                </a>
+              )}
+            </div>
+          )}
+
+          {!!full?.registrationDocuments?.length && (
+            <div className="rounded-2xl border border-white/60 bg-white/60 p-4 ring-1 ring-black/5 backdrop-blur">
+              <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-700"><FileText className="h-4 w-4 text-brand-600" /> Documents uploaded at registration ({full.registrationDocuments.length})</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {full.registrationDocuments.map((d, i) => {
+                  const isImage = (d.mimeType || '').startsWith('image/') || /^data:image\//.test(d.data || '');
+                  return (
+                    <a key={i} href={d.data} target="_blank" rel="noreferrer" download={d.fileName || `document-${i + 1}`} className="group block overflow-hidden rounded-xl border border-white/60 bg-white/60 ring-1 ring-black/5 backdrop-blur transition hover:ring-brand-300">
+                      {isImage && d.data ? (
+                        <img src={d.data} alt={d.label || d.fileName || 'Document'} className="h-32 w-full object-cover" />
+                      ) : (
+                        <div className="flex h-32 w-full items-center justify-center bg-slate-50 text-slate-400"><FileText className="h-10 w-10" /></div>
+                      )}
+                      <div className="flex items-center justify-between gap-2 px-3 py-2">
+                        <span className="min-w-0">
+                          <span className="block truncate text-xs font-semibold text-slate-700">{d.label || d.fileName || `Document ${i + 1}`}</span>
+                          {d.label && d.fileName && <span className="block truncate text-[11px] text-slate-400">{d.fileName}</span>}
+                        </span>
+                        <Download className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-brand-600" />
+                      </div>
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2 pt-1">
+            <Button type="button" variant="ghost" onClick={onClose}>Close</Button>
+            <Button type="button" onClick={() => onEdit(u)}><Pencil className="h-4 w-4" /> Edit details</Button>
+          </div>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+// A labelled field with an icon, used in the details view.
+function DetailItem({ icon: Icon, label, value, mono }: { icon: typeof Mail; label: string; value: string; mono?: boolean }) {
+  return (
+    <div className="flex items-start gap-3 rounded-xl border border-white/60 bg-white/50 p-3 ring-1 ring-black/5 backdrop-blur">
+      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600"><Icon className="h-4 w-4" /></span>
+      <div className="min-w-0">
+        <p className="text-xs font-medium uppercase tracking-wide text-slate-400">{label}</p>
+        <p className={`truncate text-sm font-semibold text-slate-700 ${mono ? 'font-mono' : ''}`}>{value}</p>
+      </div>
     </div>
   );
 }
@@ -327,21 +458,31 @@ function CreateUserModal({ open, onClose, onDone }: { open: boolean; onClose: ()
 }
 
 function EditUserModal({ target, onClose, onDone }: { target: User | null; onClose: () => void; onDone: () => void }) {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [mobile, setMobile] = useState('');
   const [role, setRole] = useState<UserRole>('operator');
   const [isActive, setIsActive] = useState(true);
   const [loginId, setLoginId] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { if (target) { setRole(target.role); setIsActive(target.isActive); setLoginId(target.loginId ?? ''); setError(null); } }, [target]);
+  useEffect(() => {
+    if (target) {
+      setName(target.name); setEmail(target.email); setMobile(target.mobile ?? '');
+      setRole(target.role); setIsActive(target.isActive); setLoginId(target.loginId ?? ''); setError(null);
+    }
+  }, [target]);
 
   const save = async () => {
     if (!target) return;
     setSaving(true); setError(null);
     try {
-      // Only send loginId when it changed, so an unchanged blank doesn't trip validation.
-      const trimmed = loginId.trim();
-      const patch: { role: UserRole; isActive: boolean; loginId?: string } = { role, isActive };
-      if (trimmed && trimmed !== (target.loginId ?? '')) patch.loginId = trimmed;
+      const trimmedLogin = loginId.trim();
+      const patch: Partial<{ name: string; email: string; mobile: string; loginId: string; role: UserRole; isActive: boolean }> = { role, isActive };
+      if (name.trim() && name.trim() !== target.name) patch.name = name.trim();
+      if (email.trim() && email.trim() !== target.email) patch.email = email.trim();
+      if (mobile.trim() !== (target.mobile ?? '')) patch.mobile = mobile.trim();
+      if (trimmedLogin && trimmedLogin !== (target.loginId ?? '')) patch.loginId = trimmedLogin;
       await usersApi.update(target.id, patch);
       onDone();
     } catch (e) { setError(normaliseError(e).message); } finally { setSaving(false); }
@@ -350,6 +491,9 @@ function EditUserModal({ target, onClose, onDone }: { target: User | null; onClo
   return (
     <Modal open={!!target} onClose={onClose} title={`Edit ${target?.name ?? ''}`}>
       {error && <div className="mb-4"><Alert tone="error">{error}</Alert></div>}
+      <FormField label="Full name" htmlFor="e-name" required><Input id="e-name" value={name} onChange={(e) => setName(e.target.value)} /></FormField>
+      <FormField label="Email" htmlFor="e-email" required><Input id="e-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></FormField>
+      <FormField label="Mobile" htmlFor="e-mobile" hint="10-digit mobile number."><Input id="e-mobile" inputMode="numeric" maxLength={10} value={mobile} onChange={(e) => setMobile(e.target.value)} placeholder="e.g. 9876543210" /></FormField>
       <FormField label="Login ID" htmlFor="e-loginid" hint="The operator can sign in with this ID (or their email) and password."><Input id="e-loginid" value={loginId} onChange={(e) => setLoginId(e.target.value)} placeholder="e.g. operator001" /></FormField>
       <FormField label="Role" htmlFor="e-role"><Select id="e-role" value={role} onChange={(e) => setRole(e.target.value as UserRole)}>{ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}</Select></FormField>
       <label className="mb-4 flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="h-4 w-4 rounded border-slate-300" /> Account active</label>
@@ -519,6 +663,25 @@ function ServicesTab() {
               </div>
             </div>
           ))}
+          <div className="flex items-center justify-between gap-4 rounded-lg border border-slate-200 px-4 py-3">
+            <div className="min-w-0">
+              <div className="text-sm font-medium text-slate-800">FID Card download</div>
+              <div className="text-xs text-slate-500">Price of each FID card downloaded / printed from FID Card Maker.</div>
+            </div>
+            <div className="flex shrink-0 items-center gap-3">
+              <div className="flex items-center gap-1">
+                <span className="text-sm text-slate-500">₹</span>
+                <Input
+                  type="number"
+                  min={0}
+                  value={charges.fid ?? '5'}
+                  onChange={(e) => setCharges((p) => ({ ...p, fid: e.target.value }))}
+                  className="w-24"
+                />
+              </div>
+              <span className="h-5 w-5" aria-hidden />
+            </div>
+          </div>
         </div>
       </Card>
 

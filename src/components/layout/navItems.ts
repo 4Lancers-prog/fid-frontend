@@ -4,6 +4,8 @@ import {
 } from 'lucide-react';
 import type { UserRole } from '../../types';
 
+export type NavGroup = 'main' | 'services' | 'account';
+
 export interface NavItem {
   label: string;
   labelKey: string;
@@ -12,19 +14,25 @@ export interface NavItem {
   icon: LucideIcon;
   roles?: UserRole[]; // undefined = visible to all authenticated users
   ready?: boolean;    // false = module not yet implemented (Phase 1)
+  group?: NavGroup;   // which sidebar section the item belongs to
 }
 
 export const navItems: NavItem[] = [
-  { label: 'Dashboard', labelKey: 'nav.dashboard', to: '/dashboard', icon: LayoutDashboard, ready: true },
-  { label: 'FID Card Maker', labelKey: 'nav.fid', to: '/fid', icon: IdCard, roles: ['admin', 'operator'], ready: true },
-  { label: 'FRUITS / K-Kisan Lookup', labelKey: 'nav.lookup', to: '/lookup', icon: Search, roles: ['admin', 'operator'], ready: true },
-  { label: 'Vehicle Insurance', labelKey: 'nav.vehicle', to: '/vehicle-insurance', icon: Car, roles: ['admin', 'operator'], serviceType: 'vehicle', ready: true },
-  { label: 'Usha Tailoring Certificate', labelKey: 'nav.trailer', to: '/trailer-certificate', icon: Truck, roles: ['admin', 'operator'], serviceType: 'trailer', ready: true },
-  { label: 'Loan Leads', labelKey: 'nav.loan', to: '/loan-leads', icon: Landmark, roles: ['admin', 'operator'], serviceType: 'loan', ready: true },
-  { label: 'Document Scanner', labelKey: 'nav.documents', to: '/documents', icon: ScanLine, roles: ['admin', 'operator'], ready: true },
-  { label: 'Wallet', labelKey: 'nav.wallet', to: '/wallet', icon: Wallet, ready: true },
-  { label: 'Payments', labelKey: 'nav.payments', to: '/payments', icon: QrCode, ready: true },
-  { label: 'Applications', labelKey: 'nav.applications', to: '/applications', icon: FileText, roles: ['admin'], ready: true },
-  { label: 'Reports', labelKey: 'nav.reports', to: '/reports', icon: BarChart3, roles: ['super_admin', 'admin'], ready: true },
-  { label: 'Admin', labelKey: 'nav.admin', to: '/admin', icon: ShieldCheck, roles: ['super_admin', 'admin'], ready: true },
+  // Main
+  { label: 'Dashboard', labelKey: 'nav.dashboard', to: '/dashboard', icon: LayoutDashboard, ready: true, group: 'main' },
+  { label: 'Document Scanner', labelKey: 'nav.documents', to: '/documents', icon: ScanLine, roles: ['admin', 'operator'], ready: true, group: 'main' },
+  { label: 'FID Card Maker', labelKey: 'nav.fid', to: '/fid', icon: IdCard, roles: ['admin', 'operator'], ready: true, group: 'main' },
+  { label: 'FRUITS / K-Kisan Lookup', labelKey: 'nav.lookup', to: '/lookup', icon: Search, roles: ['admin', 'operator'], ready: true, group: 'main' },
+
+  // Services (built-in). Admin-created services + category hubs are appended here dynamically.
+  { label: 'Vehicle Insurance', labelKey: 'nav.vehicle', to: '/vehicle-insurance', icon: Car, roles: ['admin', 'operator'], serviceType: 'vehicle', ready: true, group: 'services' },
+  { label: 'Usha Tailoring Certificate', labelKey: 'nav.trailer', to: '/trailer-certificate', icon: Truck, roles: ['admin', 'operator'], serviceType: 'trailer', ready: true, group: 'services' },
+  { label: 'Loan Leads', labelKey: 'nav.loan', to: '/loan-leads', icon: Landmark, roles: ['admin', 'operator'], serviceType: 'loan', ready: true, group: 'services' },
+
+  // Account
+  { label: 'Wallet', labelKey: 'nav.wallet', to: '/wallet', icon: Wallet, ready: true, group: 'account' },
+  { label: 'Payments', labelKey: 'nav.payments', to: '/payments', icon: QrCode, ready: true, group: 'account' },
+  { label: 'Applications', labelKey: 'nav.applications', to: '/applications', icon: FileText, roles: ['admin'], ready: true, group: 'account' },
+  { label: 'Reports', labelKey: 'nav.reports', to: '/reports', icon: BarChart3, roles: ['super_admin', 'admin'], ready: true, group: 'account' },
+  { label: 'Admin', labelKey: 'nav.admin', to: '/admin', icon: ShieldCheck, roles: ['super_admin', 'admin'], ready: true, group: 'account' },
 ];

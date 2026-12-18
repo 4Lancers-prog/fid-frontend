@@ -1,6 +1,11 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useT } from '../../i18n';
-import { Search } from 'lucide-react';
+import { Search, Eye } from 'lucide-react';
+import { DetailModal } from '../../components/applications/ApplicationModule';
+import { vehicleApi, vehicleFields, vehicleColumns } from '../vehicle/VehiclePage';
+import { trailerApi, trailerFields, trailerColumns } from '../trailer/TrailerPage';
+import { loanApi, loanFields, loanColumns } from '../loan/LoanPage';
+import type { ServiceApplication } from '../../types';
 import { applicationsApi, type AppRow } from '../../services/admin.service';
 import type { ApplicationStatus } from '../../types';
 import { normaliseError } from '../../lib/api';
@@ -25,6 +30,13 @@ const SERVICE_TYPES = [
 
 const LIMIT = 15;
 
+// Per-service API + labels, so the admin can open the full application (all fields + documents).
+const MODULES = {
+  vehicle: { api: vehicleApi, fields: vehicleFields, columns: vehicleColumns },
+  trailer: { api: trailerApi, fields: trailerFields, columns: trailerColumns },
+  loan: { api: loanApi, fields: loanFields, columns: loanColumns },
+} as const;
+
 export function ApplicationsPage() {
   const t = useT();
   const [data, setData] = useState<{ items: AppRow[]; total: number } | null>(null);
@@ -35,6 +47,8 @@ export function ApplicationsPage() {
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [target, setTarget] = useState<AppRow | null>(null);
+  const [viewRow, setViewRow] = useState<AppRow | null>(null);
+  const viewTarget = useMemo(() => (viewRow ? ({ id: viewRow.id } as ServiceApplication) : null), [viewRow]);
 
   const load = useCallback(async () => {
     setError(null);
@@ -110,7 +124,12 @@ export function ApplicationsPage() {
                     <td className="px-4 py-3 text-slate-600">{row.mobile}</td>
                     <td className="px-4 py-3 text-xs text-slate-400">{new Date(row.createdAt).toLocaleDateString()}</td>
                     <td className="px-4 py-3"><StatusBadge status={row.status as ApplicationStatus} /></td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="whitespace-nowrap px-4 py-3 text-right">
+                      {row.serviceType in MODULES && (
+                        <button onClick={() => setViewRow(row)} className="mr-2 inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50">
+                          <Eye className="h-3 w-3" /> View
+                        </button>
+                      )}
                       <button onClick={() => setTarget(row)} className="rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50">Update</button>
                     </td>
                   </tr>
@@ -127,6 +146,19 @@ export function ApplicationsPage() {
           </div>
         </Card>
       )}
+
+      {viewRow && viewRow.serviceType in MODULES && (() => {
+        const m = MODULES[viewRow.serviceType as keyof typeof MODULES];
+        return (
+          <DetailModal
+            target={viewTarget}
+            api={m.api}
+            fields={m.fields}
+            columns={m.columns}
+            onClose={() => setViewRow(null)}
+          />
+        );
+      })()}
 
       <StatusModal
         target={target}
