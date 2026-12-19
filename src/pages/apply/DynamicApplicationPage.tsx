@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { CheckCircle2, FileText, ArrowLeft } from 'lucide-react';
-import { applicationTypesApi, ApplicationType, FieldDef } from '../../services/applicationTypes.service';
+import { applicationTypesApi, ApplicationType, FieldDef, submissionsApi, Submission } from '../../services/applicationTypes.service';
 import { fileToDataUrl } from '../../services/payments.service';
 import { normaliseError } from '../../lib/api';
 import { validateDocFile } from '../../services/documents.service';
@@ -28,10 +28,17 @@ export function DynamicApplicationPage() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
+  const [history, setHistory] = useState<Submission[]>([]);
 
   useEffect(() => {
     applicationTypesApi.get(id).then(setType).catch((e) => setLoadError(normaliseError(e).message));
   }, [id]);
+
+  // The operator's own past applications for THIS service (scoped server-side).
+  useEffect(() => {
+    if (!type) return;
+    submissionsApi.list({ typeSlug: type.slug, limit: 50 }).then((r) => setHistory(r.items)).catch(() => setHistory([]));
+  }, [type, done]);
 
   const isPrivileged = useAuthStore((s) => s.hasRole('admin', 'super_admin')); // admins are never charged
   const chargeRupees = useMemo(() => (type ? type.chargePaise / 100 : 0), [type]);
@@ -218,6 +225,35 @@ export function DynamicApplicationPage() {
           </Button>
         </form>
       </div>
+
+      {/* The operator's past applications for this service */}
+      {history.length > 0 && (
+        <div className="mt-4 rounded-3xl border border-white/60 bg-white/70 p-6 shadow-lg shadow-slate-900/5 ring-1 ring-black/5 backdrop-blur-xl">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-sm font-bold text-slate-700">Applications you've submitted for this service</h2>
+            <Link to="/my-applications" className="text-xs font-semibold text-brand-700 hover:underline">View all →</Link>
+          </div>
+          <div className="space-y-2">
+            {history.slice(0, 6).map((h) => {
+              const vals = h.values || {};
+              const nameEntry = Object.entries(vals).find(([k, v]) => /name|applicant|customer|mobile/i.test(k) && v);
+              const customer = nameEntry ? String(nameEntry[1]) : '—';
+              return (
+                <div key={h.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-white/60 px-4 py-2.5 text-sm">
+                  <div className="min-w-0">
+                    <span className="font-medium text-slate-800">{customer}</span>
+                    <span className="ml-2 text-xs text-slate-400">{new Date(h.createdAt).toLocaleDateString()}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold capitalize text-slate-600">{h.status.replace(/_/g, ' ')}</span>
+                    {h.certificate?.fileName && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">Certificate ready</span>}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

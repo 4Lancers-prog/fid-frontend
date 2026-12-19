@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, Pencil, Trash2, Eye, FileText, Download, GripVertical } from 'lucide-react';
+import { Plus, Pencil, Trash2, Eye, FileText, Download, GripVertical, Upload, Search } from 'lucide-react';
 import {
   applicationTypesApi,
   submissionsApi,
@@ -256,35 +256,78 @@ function TypeBuilderModal({ target, onClose, onSaved }: { target: ApplicationTyp
   );
 }
 
+function customerOf(values: Record<string, unknown> | undefined): string {
+  if (!values) return '—';
+  const entries = Object.entries(values).filter(([, v]) => v != null && String(v).trim() !== '');
+  const name = entries.find(([k]) => /name|applicant|customer|farmer|holder|beneficiary|owner/i.test(k));
+  const mobile = entries.find(([k]) => /mobile|phone|contact/i.test(k));
+  const parts = [name && String(name[1]), mobile && String(mobile[1])].filter(Boolean) as string[];
+  if (parts.length) return parts.join(' · ');
+  const firstStr = entries.find(([, v]) => typeof v === 'string');
+  return firstStr ? String(firstStr[1]) : '—';
+}
+
 function SubmissionsPanel() {
   const [items, setItems] = useState<Submission[] | null>(null);
+  const [types, setTypes] = useState<ApplicationType[]>([]);
+  const [typeSlug, setTypeSlug] = useState('');
+  const [query, setQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [viewId, setViewId] = useState<string | null>(null);
 
-  const load = () => submissionsApi.list({ limit: 100 }).then((r) => setItems(r.items)).catch((e) => setError(normaliseError(e).message));
-  useEffect(() => { load(); }, []);
+  const load = () => submissionsApi.list({ limit: 100, typeSlug: typeSlug || undefined }).then((r) => setItems(r.items)).catch((e) => setError(normaliseError(e).message));
+  useEffect(() => { applicationTypesApi.list().then(setTypes).catch(() => setTypes([])); }, []);
+  useEffect(() => { setItems(null); load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [typeSlug]);
+
+  const filtered = (items ?? []).filter((s) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return s.typeName.toLowerCase().includes(q) || customerOf(s.values).toLowerCase().includes(q) || s.status.toLowerCase().includes(q);
+  });
 
   if (error) return <Alert tone="error">{error}</Alert>;
-  if (!items) return <FullPageLoader label="Loading submissions…" />;
 
   return (
     <Card>
-      <h2 className="mb-3 text-sm font-bold text-slate-700">Submitted applications</h2>
-      {items.length === 0 ? (
-        <p className="py-6 text-center text-sm text-slate-500">No submissions yet.</p>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-sm font-bold text-slate-700">Submitted applications</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={typeSlug}
+            onChange={(e) => setTypeSlug(e.target.value)}
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-300"
+          >
+            <option value="">All services</option>
+            {types.map((t) => <option key={t.id} value={t.slug}>{t.name}</option>)}
+          </select>
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search customer / status" className="w-56 rounded-lg border border-slate-200 py-2 pl-8 pr-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-300" />
+          </div>
+        </div>
+      </div>
+
+      {!items ? (
+        <p className="py-6 text-center text-sm text-slate-500">Loading submissions…</p>
+      ) : filtered.length === 0 ? (
+        <p className="py-6 text-center text-sm text-slate-500">{typeSlug || query ? 'No matching applications.' : 'No submissions yet.'}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-100 text-left text-xs uppercase text-slate-400">
-                <th className="px-3 py-2">Type</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Submitted</th><th className="px-3 py-2 text-right">Action</th>
+                <th className="px-3 py-2">Service</th><th className="px-3 py-2">Customer</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Submitted</th><th className="px-3 py-2 text-right">Action</th>
               </tr>
             </thead>
             <tbody>
-              {items.map((s) => (
+              {filtered.map((s) => (
                 <tr key={s.id} className="border-b border-slate-50">
                   <td className="px-3 py-2 font-medium text-slate-700">{s.typeName}</td>
-                  <td className="px-3 py-2"><StatusBadge status={s.status as ApplicationStatus} /></td>
+                  <td className="px-3 py-2 text-slate-600">{customerOf(s.values)}</td>
+                  <td className="px-3 py-2">
+                    <StatusBadge status={s.status as ApplicationStatus} />
+                    {s.refunded && <span className="ml-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Refunded</span>}
+                  </td>
                   <td className="px-3 py-2 text-slate-500">{new Date(s.createdAt).toLocaleString()}</td>
                   <td className="px-3 py-2 text-right">
                     <button onClick={() => setViewId(s.id)} className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"><Eye className="h-3 w-3" /> View</button>
@@ -306,6 +349,7 @@ function SubmissionDetailModal({ id, onClose, onChanged }: { id: string; onClose
   const [status, setStatus] = useState('');
   const [remarks, setRemarks] = useState('');
   const [saving, setSaving] = useState(false);
+  const [uploadingCert, setUploadingCert] = useState(false);
   // Certificate the admin attaches to this application.
   const [cert, setCert] = useState<{ fileName: string; mimeType: string; data: string } | null>(null);
 
@@ -327,6 +371,21 @@ function SubmissionDetailModal({ id, onClose, onChanged }: { id: string; onClose
     try { await submissionsApi.updateStatus(id, status, remarks, cert ?? undefined); onChanged(); onClose(); }
     catch (e) { setError(normaliseError(e).message); }
     finally { setSaving(false); }
+  };
+
+  // Upload the chosen certificate immediately, keeping the current status.
+  const uploadCertNow = async () => {
+    if (!cert) return;
+    setUploadingCert(true);
+    setError(null);
+    try {
+      await submissionsApi.updateStatus(id, status, remarks, cert);
+      const fresh = await submissionsApi.get(id);
+      setSub(fresh);
+      setCert(null);
+      onChanged();
+    } catch (e) { setError(normaliseError(e).message); }
+    finally { setUploadingCert(false); }
   };
 
   return (
@@ -389,8 +448,15 @@ function SubmissionDetailModal({ id, onClose, onChanged }: { id: string; onClose
                 className="mt-1 block w-full text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-brand-600 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-white hover:file:bg-brand-700"
               />
             </label>
-            {cert && <p className="mt-1 text-xs text-emerald-600">Ready to upload: {cert.fileName}</p>}
-            <p className="mt-1 text-xs text-slate-400">The operator who submitted this application can download it once saved.</p>
+            {cert && (
+              <div className="mt-2 flex items-center gap-2">
+                <Button type="button" onClick={uploadCertNow} loading={uploadingCert} className="bg-emerald-600 hover:bg-emerald-700">
+                  <Upload className="h-4 w-4" /> Upload certificate
+                </Button>
+                <span className="text-xs text-emerald-600">Ready: {cert.fileName}</span>
+              </div>
+            )}
+            <p className="mt-2 text-xs text-slate-400">Uploads immediately and the operator can download it. (It also saves if you use the Save button below.)</p>
           </div>
 
           <div className="rounded-lg border border-slate-200 p-4">
@@ -403,6 +469,11 @@ function SubmissionDetailModal({ id, onClose, onChanged }: { id: string; onClose
               <Button type="button" onClick={saveStatus} loading={saving}>Save</Button>
             </div>
             <p className="mt-2 text-xs text-slate-400">Saving applies the status, remarks and any certificate you attached above.</p>
+            {sub.refunded ? (
+              <p className="mt-2 text-xs font-medium text-emerald-600">Fee of ₹{((sub.chargedPaise ?? 0) / 100).toFixed(2)} was refunded to the operator's wallet.</p>
+            ) : (sub.chargedPaise ?? 0) > 0 ? (
+              <p className="mt-2 text-xs text-amber-600">Setting status to “rejected” or “cancelled” automatically refunds ₹{((sub.chargedPaise ?? 0) / 100).toFixed(2)} to the operator's wallet.</p>
+            ) : null}
           </div>
         </div>
       )}

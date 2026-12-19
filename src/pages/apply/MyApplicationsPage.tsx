@@ -137,6 +137,7 @@ export function MyApplicationsPage() {
                     <span className={customer ? 'text-sm text-slate-500' : 'font-semibold text-slate-900'}>{s.typeName}</span>
                     <Badge tone={statusTone(s.status)}>{prettyStatus(s.status)}</Badge>
                     {s.certificate?.fileName && <Badge tone="green">Certificate ready</Badge>}
+                    {s.refunded && <Badge tone="green">Fee refunded</Badge>}
                   </div>
                   <p className="mt-0.5 text-xs text-slate-400">Submitted {new Date(s.createdAt).toLocaleDateString()}</p>
                 </div>
@@ -197,6 +198,12 @@ function DetailModal({ id, onClose }: { id: string; onClose: () => void }) {
             <Badge tone={statusTone(sub.status)}>{prettyStatus(sub.status)}</Badge>
             <span className="text-xs text-slate-400">Submitted {new Date(sub.createdAt).toLocaleString()}</span>
           </div>
+
+          {sub.refunded && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-sm font-medium text-emerald-800">
+              This application was rejected and the fee{sub.chargedPaise ? ` of ₹${(sub.chargedPaise / 100).toFixed(2)}` : ''} was refunded to your wallet.
+            </div>
+          )}
 
           {/* Certificate — the main thing operators come here for */}
           {sub.certificate?.fileName ? (

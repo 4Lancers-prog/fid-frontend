@@ -41,6 +41,9 @@ export interface Submission {
   values: Record<string, unknown>;
   documents: SubmissionDoc[];
   certificate?: { fileName?: string; mimeType?: string; data?: string; uploadedAt?: string } | null;
+  chargedPaise?: number;
+  refunded?: boolean;
+  refundedAt?: string;
   status: string;
   remarks?: string;
   createdBy: string;
