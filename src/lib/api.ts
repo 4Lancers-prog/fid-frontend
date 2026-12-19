@@ -1,13 +1,7 @@
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 import type { ApiError } from '../types';
 
-const rawBase = import.meta.env.VITE_API_BASE_URL || '/api';
-// In production, always call the SAME ORIGIN (/api) so the auth refresh cookie stays
-// first-party and the session survives refreshes (no more auto-logout). A full backend
-// URL (http/https) set in the build is intentionally ignored in prod and routed through
-// the same-origin proxy (functions/api/[[path]].js), which forwards to BACKEND_URL.
-// In local dev a full URL is still honoured so you can point at a local backend.
-const BASE_URL = import.meta.env.PROD && /^https?:\/\//i.test(rawBase) ? '/api' : rawBase;
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 /** In-memory access token. Kept out of localStorage to reduce XSS token theft risk. */
 let accessToken: string | null = null;
