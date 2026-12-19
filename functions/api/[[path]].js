@@ -44,6 +44,12 @@ export async function onRequest(context) {
 
   // Pass the response straight back, INCLUDING Set-Cookie (now first-party).
   const outHeaders = new Headers(resp.headers);
+  // Cloudflare's fetch already decodes the body, so the upstream content-encoding and
+  // content-length no longer match what we send. Leaving them makes the browser try to
+  // gunzip plain JSON (→ "Something went wrong" on every call). Strip them.
+  outHeaders.delete('content-encoding');
+  outHeaders.delete('content-length');
+  outHeaders.delete('transfer-encoding');
   return new Response(resp.body, {
     status: resp.status,
     statusText: resp.statusText,
