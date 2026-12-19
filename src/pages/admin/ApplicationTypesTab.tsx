@@ -9,6 +9,7 @@ import {
   TypeInput,
 } from '../../services/applicationTypes.service';
 import { normaliseError } from '../../lib/api';
+import { FIXED_HUBS, categorySlug } from '../../lib/category';
 import { Card } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
@@ -267,10 +268,11 @@ function customerOf(values: Record<string, unknown> | undefined): string {
   return firstStr ? String(firstStr[1]) : '—';
 }
 
-function SubmissionsPanel() {
+export function SubmissionsPanel({ initialSection = '', lockSection = false, initialTypeSlug = '', lockType = false }: { initialSection?: string; lockSection?: boolean; initialTypeSlug?: string; lockType?: boolean } = {}) {
   const [items, setItems] = useState<Submission[] | null>(null);
   const [types, setTypes] = useState<ApplicationType[]>([]);
-  const [typeSlug, setTypeSlug] = useState('');
+  const [section, setSection] = useState(initialSection); // '' = all sections; otherwise a category slug
+  const [typeSlug, setTypeSlug] = useState(initialTypeSlug);
   const [query, setQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [viewId, setViewId] = useState<string | null>(null);
@@ -279,7 +281,21 @@ function SubmissionsPanel() {
   useEffect(() => { applicationTypesApi.list().then(setTypes).catch(() => setTypes([])); }, []);
   useEffect(() => { setItems(null); load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [typeSlug]);
 
+  // Map each service slug → its section slug, so submissions can be grouped by section.
+  const slugToSection = new Map(types.filter((t) => t.category).map((t) => [t.slug, categorySlug(t.category!)]));
+  // Sections to show as tabs: the three fixed ones + any extra categories the admin created.
+  const extraSections = Array.from(new Set(types.map((t) => (t.category ? categorySlug(t.category) : '')).filter(Boolean)))
+    .filter((slug) => !FIXED_HUBS.some((h) => h.slug === slug))
+    .map((slug) => ({ slug, name: types.find((t) => t.category && categorySlug(t.category) === slug)!.category! }));
+  const sections = [...FIXED_HUBS, ...extraSections];
+
+  // Services shown in the dropdown — limited to the chosen section.
+  const servicesForDropdown = section ? types.filter((t) => t.category && categorySlug(t.category) === section) : types;
+
   const filtered = (items ?? []).filter((s) => {
+    // When the page is locked to one sub-service, only ever show that sub-service's applications.
+    if (lockType && typeSlug && s.typeSlug !== typeSlug) return false;
+    if (section && slugToSection.get(s.typeSlug) !== section) return false;
     const q = query.trim().toLowerCase();
     if (!q) return true;
     return s.typeName.toLowerCase().includes(q) || customerOf(s.values).toLowerCase().includes(q) || s.status.toLowerCase().includes(q);
@@ -287,19 +303,37 @@ function SubmissionsPanel() {
 
   if (error) return <Alert tone="error">{error}</Alert>;
 
+  const pill = (active: boolean) =>
+    `rounded-full px-3.5 py-1.5 text-sm font-medium transition ${active ? 'bg-gradient-to-r from-brand-500 to-brand-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
+
   return (
     <Card>
+      {/* Section tabs — review applications by service section (hidden when the page is already scoped) */}
+      {!lockSection && !lockType && (
+        <div className="mb-4 flex flex-wrap gap-2">
+          <button onClick={() => { setSection(''); setTypeSlug(''); }} className={pill(section === '')}>All applications</button>
+          {sections.map((sec) => (
+            <button key={sec.slug} onClick={() => { setSection(sec.slug); setTypeSlug(''); }} className={pill(section === sec.slug)}>
+              {sec.name}
+              <span className="ml-1.5 rounded-full bg-black/10 px-1.5 text-[11px]">{(items ?? []).filter((s) => slugToSection.get(s.typeSlug) === sec.slug).length}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-sm font-bold text-slate-700">Submitted applications</h2>
+        <h2 className="text-sm font-bold text-slate-700">{section ? sections.find((s) => s.slug === section)?.name : 'All'} applications</h2>
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={typeSlug}
-            onChange={(e) => setTypeSlug(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-300"
-          >
-            <option value="">All services</option>
-            {types.map((t) => <option key={t.id} value={t.slug}>{t.name}</option>)}
-          </select>
+          {!lockType && (
+            <select
+              value={typeSlug}
+              onChange={(e) => setTypeSlug(e.target.value)}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-300"
+            >
+              <option value="">{section ? 'All services in section' : 'All services'}</option>
+              {servicesForDropdown.map((t) => <option key={t.id} value={t.slug}>{t.name}</option>)}
+            </select>
+          )}
           <div className="relative">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search customer / status" className="w-56 rounded-lg border border-slate-200 py-2 pl-8 pr-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-300" />

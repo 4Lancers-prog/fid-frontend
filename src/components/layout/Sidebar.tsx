@@ -25,13 +25,14 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
   const t = useT();
   const [customTypes, setCustomTypes] = useState<ApplicationType[]>([]);
 
-  // Only operators apply for services; admins review in Admin → Applications.
+  // Operators apply for services; admins get the same sections as review pages.
   const isOperator = user?.role === 'operator';
+  const isAdmin = hasRole('admin', 'super_admin');
 
   useEffect(() => {
-    if (!isOperator) return;
+    if (!isOperator && !isAdmin) return;
     applicationTypesApi.list().then((list) => setCustomTypes(list.filter((ct) => ct.enabled))).catch(() => setCustomTypes([]));
-  }, [isOperator]);
+  }, [isOperator, isAdmin]);
 
   const visible = (item: NavItem) => !item.roles || hasRole(...item.roles);
 
@@ -43,12 +44,14 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
   const { hubs } = groupByCategory(customTypes);
   const fixedSlugs = new Set(FIXED_HUBS.map((h) => h.slug));
   const countFor = (slug: string) => customTypes.filter((ct) => ct.category && categorySlug(ct.category) === slug).length;
-  const displayHubs: { slug: string; name: string; count: number }[] = isOperator
+  const displayHubs: { slug: string; name: string; count: number }[] = (isOperator || isAdmin)
     ? [
         ...FIXED_HUBS.map((h) => ({ slug: h.slug, name: h.name, count: countFor(h.slug) })),
         ...hubs.filter((h) => !fixedSlugs.has(h.slug)).map((h) => ({ slug: h.slug, name: h.name, count: h.types.length })),
       ]
     : [];
+  // Operators open sections to apply; admins open them to review submissions.
+  const hubBase = isOperator ? '/services' : '/admin/services';
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
@@ -91,7 +94,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
   const renderHub = (hub: { slug: string; name: string; count: number }) => {
     const Icon = hubIcon(hub.name);
     return (
-      <NavLink key={hub.slug} to={`/services/${hub.slug}`} onClick={onClose} className={linkClass}>
+      <NavLink key={hub.slug} to={`${hubBase}/${hub.slug}`} onClick={onClose} className={linkClass}>
         {({ isActive }) => (
           <>
             {accentBar(isActive)}
@@ -108,7 +111,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
     );
   };
 
-  const hasServices = isOperator && (displayHubs.length > 0 || serviceItems.length > 0);
+  const hasServices = displayHubs.length > 0 || serviceItems.length > 0;
 
   return (
     <>
