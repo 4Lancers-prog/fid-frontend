@@ -18,6 +18,7 @@ function statusTone(status: string): Tone {
   return 'slate';
 }
 const prettyStatus = (s: string) => s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+const PAGE_SIZE = 50;
 
 /** Work out who an application is for, from its submitted values (operators apply on behalf of customers). */
 function customerLabel(values: Record<string, unknown> | undefined): string | null {
@@ -33,6 +34,9 @@ function customerLabel(values: Record<string, unknown> | undefined): string | nu
 
 export function MyApplicationsPage() {
   const [rows, setRows] = useState<Submission[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -61,11 +65,15 @@ export function MyApplicationsPage() {
   };
 
   useEffect(() => {
+    setLoading(true);
     submissionsApi
-      .list({ limit: 200 })
-      .then((r) => setRows(r.items))
-      .catch((e) => setError(normaliseError(e).message));
-  }, []);
+      .list({ page, limit: PAGE_SIZE })
+      .then((r) => { setRows(r.items); setTotal(r.total); })
+      .catch((e) => setError(normaliseError(e).message))
+      .finally(() => setLoading(false));
+  }, [page]);
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const filtered = useMemo(() => {
     if (!rows) return [];
@@ -107,6 +115,7 @@ export function MyApplicationsPage() {
           <p className="mt-1 text-xs text-slate-400">Apply for a service from the Services page and it will appear here.</p>
         </div>
       ) : (
+        <>
         <div className="space-y-3">
           {filtered.map((s) => {
             const customer = customerLabel(s.values);
@@ -148,6 +157,20 @@ export function MyApplicationsPage() {
             </p>
           )}
         </div>
+
+        {total > PAGE_SIZE && (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-slate-500">
+              Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total}
+            </p>
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" disabled={page <= 1 || loading} onClick={() => setPage((p) => Math.max(1, p - 1))}>Previous</Button>
+              <span className="text-sm font-medium text-slate-600">Page {page} of {totalPages}</span>
+              <Button variant="secondary" disabled={page >= totalPages || loading} onClick={() => setPage((p) => p + 1)}>Next</Button>
+            </div>
+          </div>
+        )}
+        </>
       )}
 
       {openId && <DetailModal id={openId} onClose={() => setOpenId(null)} />}
