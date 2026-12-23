@@ -25,6 +25,7 @@ import { ServicesPage } from '../pages/apply/ServicesPage';
 import { MyApplicationsPage } from '../pages/apply/MyApplicationsPage';
 import { AdminServiceReviewPage } from '../pages/admin/AdminServiceReviewPage';
 import { AdminServiceApplicationsPage } from '../pages/admin/AdminServiceApplicationsPage';
+import { AdminApplicationDetailPage } from '../pages/admin/AdminApplicationDetailPage';
 import { DocumentScannerPage } from '../pages/documents/DocumentScannerPage';
 import { ReportsPage } from '../pages/reports/ReportsPage';
 
@@ -59,6 +60,7 @@ export function AppRouter() {
         <Route path="/documents" element={<ProtectedRoute roles={['admin', 'operator']}><DocumentScannerPage /></ProtectedRoute>} />
         <Route path="/admin/services/:category" element={<ProtectedRoute roles={['super_admin', 'admin']}><AdminServiceReviewPage /></ProtectedRoute>} />
         <Route path="/admin/services/:category/:slug" element={<ProtectedRoute roles={['super_admin', 'admin']}><AdminServiceApplicationsPage /></ProtectedRoute>} />
+        <Route path="/admin/applications/:id" element={<ProtectedRoute roles={['super_admin', 'admin']}><AdminApplicationDetailPage /></ProtectedRoute>} />
         <Route path="/services" element={<ProtectedRoute roles={['operator']}><ServicesPage /></ProtectedRoute>} />
         <Route path="/my-applications" element={<ProtectedRoute roles={['operator']}><MyApplicationsPage /></ProtectedRoute>} />
         <Route path="/services/:category" element={<ProtectedRoute roles={['operator']}><ServiceHubPage /></ProtectedRoute>} />

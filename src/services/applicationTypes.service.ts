@@ -46,7 +46,10 @@ export interface Submission {
   refundedAt?: string;
   status: string;
   remarks?: string;
+  decidedAt?: string;
   createdBy: string;
+  operatorName?: string;
+  operatorPhone?: string;
   createdAt: string;
 }
 
