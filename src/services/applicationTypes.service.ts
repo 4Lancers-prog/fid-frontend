@@ -20,6 +20,7 @@ export interface ApplicationType {
   fields: FieldDef[];
   requiredDocuments: string[];
   chargePaise: number;
+  rejectionFeePaise?: number;
   enabled: boolean;
   createdAt: string;
 }
@@ -42,6 +43,7 @@ export interface Submission {
   documents: SubmissionDoc[];
   certificate?: { fileName?: string; mimeType?: string; data?: string; uploadedAt?: string } | null;
   chargedPaise?: number;
+  rejectionFeePaise?: number;
   refunded?: boolean;
   refundedAt?: string;
   status: string;
@@ -60,6 +62,7 @@ export interface TypeInput {
   fields: Array<Omit<FieldDef, 'key'> & { key?: string }>;
   requiredDocuments?: string[];
   chargeRupees?: number;
+  rejectionFeeRupees?: number;
   enabled?: boolean;
 }
 
