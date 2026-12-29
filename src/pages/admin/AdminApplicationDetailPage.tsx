@@ -181,11 +181,20 @@ export function AdminApplicationDetailPage() {
             <Button type="button" onClick={saveStatus} loading={saving}>Save</Button>
           </div>
           <p className="mt-2 text-xs text-slate-400">Saving applies the status, remarks and any certificate you attached above, then returns to the list.</p>
-          {sub.refunded ? (
-            <p className="mt-2 text-xs font-medium text-emerald-600">Fee of ₹{((sub.chargedPaise ?? 0) / 100).toFixed(2)} was refunded to the operator's wallet.</p>
-          ) : (sub.chargedPaise ?? 0) > 0 ? (
-            <p className="mt-2 text-xs text-amber-600">Setting status to “rejected” or “cancelled” automatically refunds ₹{((sub.chargedPaise ?? 0) / 100).toFixed(2)} to the operator's wallet.</p>
-          ) : null}
+          {(() => {
+            const charged = sub.chargedPaise ?? 0;
+            const fee = Math.min(Math.max(0, sub.rejectionFeePaise ?? 0), charged);
+            const refundable = charged - fee;
+            if (sub.refunded) {
+              return <p className="mt-2 text-xs font-medium text-emerald-600">₹{(refundable / 100).toFixed(2)} was refunded to the operator's wallet{fee > 0 ? ` (₹${(fee / 100).toFixed(2)} fee retained)` : ''}.</p>;
+            }
+            if (charged > 0) {
+              return fee > 0
+                ? <p className="mt-2 text-xs text-amber-600">Setting status to “rejected” or “cancelled” refunds ₹{(refundable / 100).toFixed(2)} to the operator's wallet and keeps the ₹{(fee / 100).toFixed(2)} non-refundable fee set for this service.</p>
+                : <p className="mt-2 text-xs text-amber-600">Setting status to “rejected” or “cancelled” automatically refunds ₹{(charged / 100).toFixed(2)} to the operator's wallet.</p>;
+            }
+            return null;
+          })()}
         </div>
       </div>
     </div>
