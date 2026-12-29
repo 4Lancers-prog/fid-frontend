@@ -8,6 +8,7 @@ import { usersApi, auditApi, serviceSettingsApi, type AuditEntry } from '../../s
 import { createUserSchema } from '../../schemas';
 import type { User, UserRole, FieldError } from '../../types';
 import { normaliseError } from '../../lib/api';
+import { refreshWallet } from '../../lib/walletBus';
 import { Card } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
@@ -299,7 +300,7 @@ function UsersTab() {
       <CreateUserModal open={createOpen} onClose={() => setCreateOpen(false)} onDone={() => { setCreateOpen(false); load(); showToast('User created.'); }} />
       <EditUserModal target={editTarget} onClose={() => setEditTarget(null)} onDone={() => { setEditTarget(null); load(); showToast('User updated.'); }} />
       <ResetLinkModal target={resetTarget} onClose={() => setResetTarget(null)} />
-      <WalletModal target={walletTarget} onClose={() => setWalletTarget(null)} onDone={() => { setWalletTarget(null); showToast('Wallet adjusted.'); }} />
+      <WalletModal target={walletTarget} onClose={() => setWalletTarget(null)} onDone={() => { setWalletTarget(null); load(); refreshWallet(); showToast('Wallet credited.'); }} />
     </div>
   );
 }
@@ -510,7 +511,8 @@ function WalletModal({ target, onClose, onDone }: { target: User | null; onClose
   const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { if (target) { setAmount(''); setReason(''); setError(null); } }, [target]);
+  const [newBalance, setNewBalance] = useState<number | null>(null); // rupees, after a successful credit
+  useEffect(() => { if (target) { setAmount(''); setReason(''); setError(null); setNewBalance(null); } }, [target]);
 
   const save = async () => {
     if (!target) return;
@@ -519,20 +521,33 @@ function WalletModal({ target, onClose, onDone }: { target: User | null; onClose
     if (reason.trim().length < 3) { setError('Please provide a reason for this adjustment.'); return; }
     setSaving(true); setError(null);
     try {
-      await usersApi.adjustWallet(target.id, amt, 'credit', reason.trim());
-      onDone();
+      const txn = await usersApi.adjustWallet(target.id, amt, 'credit', reason.trim());
+      // Show the resulting balance straight from the server so the credit is clearly confirmed.
+      setNewBalance(typeof txn?.balanceAfter === 'number' ? txn.balanceAfter / 100 : null);
+      refreshWallet(); // if the admin topped up their own wallet, refresh the header too
     } catch (e) { setError(normaliseError(e).message); } finally { setSaving(false); }
   };
 
   return (
     <Modal open={!!target} onClose={onClose} title={`Top up wallet — ${target?.name ?? ''}`}>
       {error && <div className="mb-4"><Alert tone="error">{error}</Alert></div>}
-      <FormField label="Amount to credit (₹)" htmlFor="w-amt" required><Input id="w-amt" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} /></FormField>
-      <FormField label="Reason" htmlFor="w-reason" required hint="Recorded in the audit trail."><TextArea id="w-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} /></FormField>
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-        <Button onClick={save} loading={saving}>Credit Wallet</Button>
-      </div>
+      {newBalance !== null ? (
+        <div>
+          <Alert tone="success">Wallet credited successfully. New balance: <span className="font-bold">₹{newBalance.toFixed(2)}</span></Alert>
+          <div className="mt-4 flex justify-end">
+            <Button onClick={() => onDone()}>Done</Button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <FormField label="Amount to credit (₹)" htmlFor="w-amt" required><Input id="w-amt" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} /></FormField>
+          <FormField label="Reason" htmlFor="w-reason" required hint="Recorded in the audit trail."><TextArea id="w-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} /></FormField>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
+            <Button onClick={save} loading={saving}>Credit Wallet</Button>
+          </div>
+        </>
+      )}
     </Modal>
   );
 }
