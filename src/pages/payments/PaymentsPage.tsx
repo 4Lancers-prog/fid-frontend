@@ -7,6 +7,7 @@ import { paymentsApi, fileToDataUrl, type ActiveQr, type ManualPayment } from '.
 import { rechargeSchema } from '../../schemas';
 import type { FieldError } from '../../types';
 import { normaliseError } from '../../lib/api';
+import { refreshWallet } from '../../lib/walletBus';
 import { useAuthStore } from '../../store/authStore';
 import { Card } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
@@ -234,6 +235,7 @@ function VerifyTab() {
     try {
       await paymentsApi.approve(p.id);
       showToast(`Approved ₹${p.amountRupees.toFixed(2)} — wallet credited.`);
+      refreshWallet();
       load();
     } catch (e) {
       setError(normaliseError(e).message);
