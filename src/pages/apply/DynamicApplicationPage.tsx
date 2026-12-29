@@ -4,6 +4,7 @@ import { CheckCircle2, FileText, ArrowLeft } from 'lucide-react';
 import { applicationTypesApi, ApplicationType, FieldDef, submissionsApi, Submission } from '../../services/applicationTypes.service';
 import { fileToDataUrl } from '../../services/payments.service';
 import { normaliseError } from '../../lib/api';
+import { refreshWallet } from '../../lib/walletBus';
 import { validateDocFile } from '../../services/documents.service';
 import { RequiredUploadBox } from '../../components/applications/ApplicationModule';
 import { useAuthStore } from '../../store/authStore';
@@ -98,6 +99,7 @@ export function DynamicApplicationPage() {
         ...Object.entries(reqDocs).map(([label, d]) => ({ label, fileName: d.fileName, data: d.data })),
       ];
       await applicationTypesApi.submit(type.id, { values, documents });
+      refreshWallet(); // fee was debited — update the header balance immediately
       setDone(true);
     } catch (err) {
       setError(normaliseError(err).message);
