@@ -129,6 +129,7 @@ function TypeBuilderModal({ target, onClose, onSaved }: { target: ApplicationTyp
   const [category, setCategory] = useState(existing?.category ?? '');
   const [description, setDescription] = useState(existing?.description ?? '');
   const [charge, setCharge] = useState(existing ? String(existing.chargePaise / 100) : '0');
+  const [rejectFee, setRejectFee] = useState(existing ? String((existing.rejectionFeePaise ?? 0) / 100) : '0');
   const [enabled, setEnabled] = useState(existing?.enabled ?? true);
   const [reqDocsText, setReqDocsText] = useState((existing?.requiredDocuments ?? []).join(', '));
   const [fields, setFields] = useState<DraftField[]>(
@@ -153,6 +154,7 @@ function TypeBuilderModal({ target, onClose, onSaved }: { target: ApplicationTyp
       category: category.trim() || undefined,
       description: description.trim() || undefined,
       chargeRupees: Math.max(0, Number(charge) || 0),
+      rejectionFeeRupees: Math.max(0, Number(rejectFee) || 0),
       enabled,
       requiredDocuments: reqDocsText.split(',').map((s) => s.trim()).filter(Boolean),
       fields: cleanFields.map((f) => ({
@@ -187,6 +189,11 @@ function TypeBuilderModal({ target, onClose, onSaved }: { target: ApplicationTyp
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700">Charge (₹)</label>
             <Input type="number" min={0} value={charge} onChange={(e) => setCharge(e.target.value)} />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-slate-700">Non-refundable fee on rejection (₹)</label>
+            <Input type="number" min={0} value={rejectFee} onChange={(e) => setRejectFee(e.target.value)} />
+            <p className="mt-1 text-xs text-slate-400">Kept if an application is rejected/cancelled; the rest is refunded. 0 = full refund. (e.g. 20 for CIBIL.)</p>
           </div>
         </div>
 
@@ -382,4 +389,3 @@ export function SubmissionsPanel({ initialSection = '', lockSection = false, ini
     </Card>
   );
 }
-
